@@ -8,7 +8,7 @@ ids.Add 42&
 Dim first As Long = ids(1)
 ~~~
 
-Keep Collection when you need string keys. Choose [List](Collections/List.md) for ordered values, replacement by position, value search or stable sorting. The second argument of Add is Before. Name it to make its purpose obvious.
+Use [Dictionary](Collections/Dictionary.md) when you need typed keys and values. Choose [List](Collections/List.md) for ordered values, replacement by position, value search or stable sorting. The second argument of Add is Before. Name it to make its purpose obvious.
 
 Other type parameters describe different roles. In [Result(Of Long, String)](Primitives/Result.md) Long is the success value and String explains a failure. In [TupleOf2(Of Long, String)](Primitives/Tuples.md) both values are present together.
 

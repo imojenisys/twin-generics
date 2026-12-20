@@ -1,6 +1,6 @@
 # Generics for twinBASIC
 
-Generics 1.2 adds List(Of T) alongside Maybe, Result and TupleOf1 through
+Generics 1.3 adds Dictionary and KeyValuePair alongside List, Maybe, Result and TupleOf1 through
 TupleOf7. Import out/Generics.twinpack as a local package. It keeps
 the TWINSERV project identity of mansellan's Generics 1.0.0.0.
 
@@ -8,8 +8,25 @@ the TWINSERV project identity of mansellan's Generics 1.0.0.0.
 
 * [Getting started](docs/Getting-Started.md) and [generics for VB6 developers](docs/Understanding-Generics.md)
 * [Tuples](docs/Primitives/Tuples.md), [Maybe](docs/Primitives/Maybe.md) and [Result](docs/Primitives/Result.md)
+* [Dictionary](docs/Collections/Dictionary.md) and [KeyValuePair](docs/Primitives/KeyValuePair.md)
 * [List](docs/Collections/List.md), [comparison rules](docs/Guides/Equality-and-Comparison.md) and [working with objects](docs/Guides/Working-with-Objects.md)
 * [Enumeration](docs/Guides/Enumeration.md), [performance](docs/Guides/Performance.md) and [compiler limitations](docs/Compiler-Limitations.md)
+
+## Dictionary(Of K, V) and KeyValuePair(Of K, V)
+
+Choose Dictionary when you look up items by a key. For Each yields a
+read-only pair for each entry, in insertion order. This differs from
+Scripting.Dictionary, which enumerates keys.
+
+~~~vb
+Dim scores As New Dictionary(Of String, Long)
+scores.Add "Alice", 10&
+scores("Bob") = 20&
+Dim pair As KeyValuePair(Of String, Long)
+For Each pair In scores
+    Debug.Print pair.Key, pair.Value
+Next
+~~~
 
 ## List(Of T)
 

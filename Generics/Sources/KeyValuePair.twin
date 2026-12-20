@@ -1,0 +1,42 @@
+[COMCreatable(False)]
+[Description("A read-only key and value. Object members retain the original references.")]
+Public Class KeyValuePair(Of K, V)
+    Private storedKey As K
+    Private storedValue As V
+
+    [Description("Capture a key and a value together.")]
+    Public Sub New(ByVal Key As K, ByVal Value As V)
+        InitKey Key
+        InitValue Value
+    End Sub
+
+    [CompileIf(IsObject(Of K))]
+    Private Sub InitKey(ByRef source As K)
+        Set storedKey = source
+    End Sub
+
+    [CompileIf(Not IsObject(Of K))]
+    Private Sub InitKey(ByRef source As K)
+        storedKey = source
+    End Sub
+
+    [CompileIf(IsObject(Of V))]
+    Private Sub InitValue(ByRef source As V)
+        Set storedValue = source
+    End Sub
+
+    [CompileIf(Not IsObject(Of V))]
+    Private Sub InitValue(ByRef source As V)
+        storedValue = source
+    End Sub
+
+    [Description("The key at the time this pair was created.")]
+    Public Property Get Key() As K
+        Return storedKey
+    End Property
+
+    [Description("The value at the time this pair was created.")]
+    Public Property Get Value() As V
+        Return storedValue
+    End Property
+End Class
