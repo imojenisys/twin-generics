@@ -21,7 +21,21 @@ Dim pair As TupleOf2(Of String, Long) = New TupleOf2(Of String, Long)("port", 44
 Debug.Print pair.Item1, pair.Item2
 ~~~
 
-Use the explicit type arguments shown above. A Maybe is either Some or None.
+### Declare the receiving variable explicitly
+
+On Beta 1046 and 1063, an imported generic factory can compile and silently
+return default values when the receiving variable uses type inference.
+For example, in an otherwise empty consumer, `Dim port = Some(42&)` can
+produce zero and a false HasValue. Using `As Any` or writing the factory's
+type arguments alone can still leave the result incorrect.
+
+Use `Dim port As Maybe(Of Long) = Some(Of Long)(42&)` and declare both
+type arguments on a Result variable, as in the example above. An unrelated
+declaration of the same concrete type can mask the problem.
+
+### Reading values
+
+A Maybe is either Some or None.
 Zero, False and the empty string can all be present. Nothing is an uninitialised
 object reference. Use None to create a valid empty Maybe.
 
