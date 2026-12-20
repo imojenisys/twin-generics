@@ -1,0 +1,12 @@
+Module MainModule
+    Public Type Box(Of T)
+        Item As T
+    End Type
+    Public Function ReadBox(Of T)(ByRef b As Box(Of T)) As T
+        Return b.Item
+    End Function
+    Public Sub Main()
+        Dim b As Box(Of Long)
+        Debug.Print ReadBox(Of Long)(b)
+    End Sub
+End Module
