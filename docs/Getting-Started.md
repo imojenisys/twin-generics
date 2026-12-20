@@ -1,0 +1,16 @@
+# Getting started
+
+For the 1.2 preview, use the local Generics.twinpack produced by [the build](../README.md#build-and-verify). The older TWINSERV 1.0 package contains only tuples. The preview uses the same project ID, so use one version in a project at a time.
+
+Open **out/ListDemo.twinproj** in twinBASIC to run a complete example with the package already embedded. The [demo source](../tests/ListDemo.twin) shows both ordinary sorting and ordering by string length. It writes `Ada,Alice,fig,pear,plum` to demo.txt in the working directory.
+
+In your own project, add the local twinPack as a package reference. Put this inside a procedure and run it.
+
+~~~vb
+Dim names As New List(Of String)
+names.Add "Ada"
+names.Add "Alice"
+Debug.Print names.Count, names(1)
+~~~
+
+Expect 2 and Ada. If List is unknown, check the referenced package version. If you are coming from VB6, start with [how type arguments work](Understanding-Generics.md), then try [List](Collections/List.md).

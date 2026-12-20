@@ -1,13 +1,18 @@
 ' Generics 1.2. MIT licence. Positions are one-based, storage is zero-based.
+[Description("Defines value equality for Find and Contains.")]
 Public Interface IEqual(Of T)
+    [Description("Return True if the two values match.")]
     Function Equal(ByVal First As T, ByVal Second As T) As Boolean
 End Interface
 
+[Description("Defines the ordering used by Sort.")]
 Public Interface ICompare(Of T)
+    [Description("Return a negative number, zero or a positive number for less, equal or greater.")]
     Function Compare(ByVal First As T, ByVal Second As T) As Long
 End Interface
 
 [COMCreatable(False)]
+[Description("A typed list with one-based positions and snapshot enumeration.")]
 Public Class List(Of T)
     Private slots() As T
     Private used As Long
@@ -16,11 +21,13 @@ Public Class List(Of T)
     Private ordering As ICompare(Of T)
     Private comparing As Boolean
 
+    [Description("Optionally supply independent equality and ordering rules.")]
     Public Sub New(Optional ByVal EqualityRule As IEqual(Of T) = Nothing, Optional ByVal SortOrder As ICompare(Of T) = Nothing)
         Set equality = EqualityRule
         Set ordering = SortOrder
     End Sub
 
+    [Description("Number of entries, including duplicates.")]
     Public Property Get Count() As Long
         Return used
     End Property
@@ -44,6 +51,7 @@ Public Class List(Of T)
     End Sub
 
     [DefaultMember]
+    [Description("Read or replace the entry at a position from 1 to Count. Use Set for objects.")]
     Public Property Get Item(ByVal Index As Long) As T
         CheckIndex Index
         Return slots(Index - 1)
@@ -63,6 +71,7 @@ Public Class List(Of T)
         Set slots(Index - 1) = Value
     End Property
 
+    [Description("Append an entry, or insert relative to an existing position using Before or After.")]
     Public Sub Add(ByVal Item As T, Optional ByVal Before As Long = &H80000000, Optional ByVal After As Long = &H80000000)
         CheckWritable
         Dim pos As Long = used
@@ -88,6 +97,7 @@ Public Class List(Of T)
         used += 1
     End Sub
 
+    [Description("Remove the entry at a one-based position. Later entries move down one place.")]
     Public Sub Remove(ByVal Index As Long)
         CheckWritable
         CheckIndex Index
@@ -100,6 +110,7 @@ Public Class List(Of T)
         Store slots(used), vacant
     End Sub
 
+    [Description("Release all entries and storage. Comparison rules are retained.")]
     Public Sub Clear()
         CheckWritable
         used = 0
@@ -107,6 +118,7 @@ Public Class List(Of T)
         Erase slots
     End Sub
 
+    [Description("Return a zero-based typed snapshot. Assign to a named array for objects.")]
     Public Function Items() As T()
         Dim view() As T
         If used > 0 Then
@@ -145,6 +157,7 @@ Public Class List(Of T)
         Return a = b
     End Function
 
+    [Description("Return the first matching one-based position, or 0 if absent.")]
     Public Function Find(ByVal Value As T) As Long
         Dim i As Long
         If equality Is Nothing Then
@@ -169,6 +182,7 @@ Failed:
         Err.Raise Err.Number, Err.Source, Err.Description
     End Function
 
+    [Description("Return True if Find would return a position.")]
     Public Function Contains(ByVal Value As T) As Boolean
         Return Find(Value) <> 0
     End Function
@@ -231,6 +245,7 @@ Failed:
         Next
     End Sub
 
+    [Description("Sort stably in ascending order. Object lists require a sort rule.")]
     Public Sub Sort()
         CheckWritable
         If used < 2 Then Exit Sub

@@ -40,7 +40,11 @@ with tempfile.TemporaryDirectory(dir=OUT, ignore_cleanup_errors=True) as tmp:
     meta = json.loads((package/'Settings').read_text(encoding='utf-8-sig'))
     assert meta['project.id'] == '{1D8B86A6-14F3-4BC1-A333-511A46219D1F}'
     assert (meta['project.versionMajor'], meta['project.versionMinor']) == (1, 2)
-    assert (package/'Sources/List.twin').is_file()
+    for source in (ROOT/'Generics/Sources').glob('*.twin'):
+        exported = (package/'Sources'/source.name).read_text(encoding='utf-8-sig')
+        for line in source.read_text(encoding='utf-8-sig').splitlines():
+            if '[Description(' in line and line.strip() not in exported:
+                raise RuntimeError(f'Missing IntelliSense text in {source.name}: {line}')
     assert not any((package/'Packages').iterdir())
     assert not (package/'Sources/HelloWorldModule.twin').exists()
     settings = consumer/'Settings'
