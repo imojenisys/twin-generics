@@ -1,0 +1,300 @@
+[Description("Supply equality and hashing together. Equal keys must have equal hashes.")]
+Public Interface IKeyRule(Of K)
+    [Description("Return a stable Long hash for this key.")]
+    Function Hash(ByVal Key As K) As Long
+    [Description("Return True when two keys identify the same entry.")]
+    Function Equal(ByVal First As K, ByVal Second As K) As Boolean
+End Interface
+
+[COMCreatable(False)]
+[Description("A typed dictionary. For Each visits read-only pairs in insertion order.")]
+Public Class Dictionary(Of K, V)
+    ' Dense one-based entries. Zero terminates each bucket chain.
+    Private storedKeys() As K
+    Private storedItems() As V
+    Private hashes() As Long
+    Private heads() As Long
+    Private links() As Long
+    Private used As Long, capacity As Long
+    Private mode As Long
+    Private rule As IKeyRule(Of K)
+    Private inRule As Boolean
+
+    [Description("Optionally supply a key rule that owns equality and hashing.")]
+    Public Sub New(Optional ByVal KeyRule As IKeyRule(Of K) = Nothing)
+        Set rule = KeyRule
+    End Sub
+
+    [Description("Return the number of key and item pairs.")]
+    Public Property Get Count() As Long
+        Return used
+    End Property
+
+    [Description("String keys default to vbBinaryCompare. Set before adding entries.")]
+    Public Property Get CompareMode() As Long
+        Return mode
+    End Property
+
+    Public Property Let CompareMode(ByVal Value As Long)
+        CheckWritable
+        If used <> 0 Or Not rule Is Nothing Or VarType(Of K) <> vbString Then Err.Raise 5
+        If Value <> vbBinaryCompare And Value <> vbTextCompare Then Err.Raise 5
+        mode = Value
+    End Property
+
+    Private Sub CheckWritable()
+        If inRule Then Err.Raise 5, "Generics.Dictionary", "Cannot modify the dictionary inside a key rule."
+    End Sub
+
+    [CompileIf(IsObject(Of K))]
+    Private Sub CopyKey(ByRef dest As K, ByRef src As K)
+        Set dest = src
+    End Sub
+    [CompileIf(Not IsObject(Of K))]
+    Private Sub CopyKey(ByRef dest As K, ByRef src As K)
+        dest = src
+    End Sub
+
+    [CompileIf(IsObject(Of V))]
+    Private Sub CopyValue(ByRef dest As V, ByRef src As V)
+        Set dest = src
+    End Sub
+    [CompileIf(Not IsObject(Of V))]
+    Private Sub CopyValue(ByRef dest As V, ByRef src As V)
+        dest = src
+    End Sub
+
+    [CompileIf(IsObject(Of K))]
+    Private Function Same(ByRef a As K, ByRef b As K) As Boolean
+        Return a Is b
+    End Function
+    [CompileIf(VarType(Of K) = vbString)]
+    Private Function Same(ByRef a As K, ByRef b As K) As Boolean
+        Return StrComp(a, b, mode) = 0
+    End Function
+    [CompileIf(Not IsObject(Of K) And VarType(Of K) <> vbString)]
+    Private Function Same(ByRef a As K, ByRef b As K) As Boolean
+        Return a = b
+    End Function
+
+    [CompileIf(VarType(Of K) = vbString)]
+    Private Function DefaultHash(ByRef k1 As K) As Long
+        ' Locale-aware equality can equate strings with different code units.
+        If mode = vbTextCompare Then Return 0
+        Dim i As Long, h As Long
+        For i = 1 To Len(k1)
+            h = (h * 31 + (AscW(Mid$(k1, i, 1)) And &HFFFF&)) Mod 67108859
+        Next
+        Return h
+    End Function
+    [CompileIf(VarType(Of K) = vbLong Or VarType(Of K) = vbInteger Or VarType(Of K) = vbByte Or VarType(Of K) = vbBoolean)]
+    Private Function DefaultHash(ByRef k1 As K) As Long
+        Return CLng(k1)
+    End Function
+    [CompileIf(VarType(Of K) <> vbString And VarType(Of K) <> vbLong And VarType(Of K) <> vbInteger And VarType(Of K) <> vbByte And VarType(Of K) <> vbBoolean)]
+    Private Function DefaultHash(ByRef k1 As K) As Long
+        ' Conservative fallback for references and non-integral numbers.
+        Return 0
+    End Function
+
+    Private Function Locate(ByRef needle As K, ByRef h As Long) As Long
+        Dim i As Long
+        If rule Is Nothing Then
+            h = DefaultHash(needle)
+            If used = 0 Then Return 0
+            i = heads(h And (capacity - 1))
+            Do While i <> 0
+                If hashes(i) = h Then
+                    If Same(storedKeys(i), needle) Then Return i
+                End If
+                i = links(i)
+            Loop
+        Else
+            Dim previous As Boolean = inRule
+            On Error GoTo Failed
+            inRule = True
+            h = rule.Hash(needle)
+            If used > 0 Then i = heads(h And (capacity - 1))
+            Do While i <> 0
+                If hashes(i) = h Then
+                    If rule.Equal(storedKeys(i), needle) Then Exit Do
+                End If
+                i = links(i)
+            Loop
+            inRule = previous
+        End If
+        Return i
+Failed:
+        inRule = previous
+        Err.Raise Err.Number, Err.Source, Err.Description
+    End Function
+
+    Private Sub LinkEntry(ByVal i As Long)
+        Dim bucket As Long = hashes(i) And (capacity - 1)
+        links(i) = heads(bucket)
+        heads(bucket) = i
+    End Sub
+
+    Private Sub Reindex()
+        ReDim heads(0 To capacity - 1)
+        Dim i As Long
+        For i = 1 To used
+            LinkEntry i
+        Next
+    End Sub
+
+    Private Sub WriteItem(ByRef needle As K, ByRef value As V, ByVal adding As Boolean)
+        CheckWritable
+        Dim h As Long, i As Long
+        i = Locate(needle, h)
+        If i <> 0 Then
+            If adding Then Err.Raise 457, "Generics.Dictionary.Add", "Key already exists."
+            CopyValue storedItems(i), value
+            Exit Sub
+        End If
+        If used = capacity Then
+            Dim size As Long
+            If capacity = 0 Then size = 8 Else size = capacity * 2
+            ReDim Preserve storedKeys(1 To size)
+            ReDim Preserve storedItems(1 To size)
+            ReDim Preserve hashes(1 To size)
+            ReDim Preserve links(1 To size)
+            capacity = size
+            Reindex
+        End If
+        i = used + 1
+        CopyKey storedKeys(i), needle
+        CopyValue storedItems(i), value
+        hashes(i) = h
+        LinkEntry i
+        used = i
+    End Sub
+
+    [Description("Add a new key and item. A duplicate raises error 457.")]
+    Public Sub Add(ByVal Key As K, ByVal Item As V)
+        WriteItem Key, Item, True
+    End Sub
+
+    [Description("Return True if the key is present.")]
+    Public Function Exists(ByVal Key As K) As Boolean
+        Dim h As Long
+        Return Locate(Key, h) <> 0
+    End Function
+
+    [Description("Copy the item to dest or return False without changing dest.")]
+    Public Function TryGet(ByVal Key As K, ByRef dest As V) As Boolean
+        Dim h As Long, i As Long
+        i = Locate(Key, h)
+        If i = 0 Then Return False
+        CopyValue dest, storedItems(i)
+        Return True
+    End Function
+
+    Private Function RequireKey(ByRef needle As K) As Long
+        Dim h As Long, i As Long
+        i = Locate(needle, h)
+        If i = 0 Then Err.Raise 32811, "Generics.Dictionary", "Key not found."
+        Return i
+    End Function
+
+    [DefaultMember]
+    [Description("Read by key or assign to add or replace. Missing reads raise 32811.")]
+    Public Property Get Item(ByVal Key As K) As V
+        Return storedItems(RequireKey(Key))
+    End Property
+    [CompileIf(Not IsObject(Of V))]
+    Public Property Let Item(ByVal Key As K, ByVal Value As V)
+        WriteItem Key, Value, False
+    End Property
+    [CompileIf(IsObject(Of V))]
+    Public Property Set Item(ByVal Key As K, ByVal Value As V)
+        WriteItem Key, Value, False
+    End Property
+
+    [CompileIf(Not IsObject(Of K))]
+    [Description("Rename an existing key without moving the entry.")]
+    Public Property Let Key(ByVal OldKey As K, ByVal NewKey As K)
+        RenameKey OldKey, NewKey
+    End Property
+    [CompileIf(IsObject(Of K))]
+    [Description("Rename an object key with Set without moving the entry.")]
+    Public Property Set Key(ByVal OldKey As K, ByVal NewKey As K)
+        RenameKey OldKey, NewKey
+    End Property
+
+    Private Sub RenameKey(ByRef OldKey As K, ByRef NewKey As K)
+        CheckWritable
+        Dim i As Long, j As Long, h As Long
+        i = RequireKey(OldKey)
+        j = Locate(NewKey, h)
+        If j <> 0 And j <> i Then Err.Raise 457
+        CopyKey storedKeys(i), NewKey
+        hashes(i) = h
+        Reindex
+    End Sub
+
+    [Description("Remove by key. Missing keys raise 32811.")]
+    Public Sub Remove(ByVal Key As K)
+        CheckWritable
+        Dim i As Long
+        For i = RequireKey(Key) To used - 1
+            CopyKey storedKeys(i), storedKeys(i + 1)
+            CopyValue storedItems(i), storedItems(i + 1)
+            hashes(i) = hashes(i + 1)
+        Next
+        Dim vacantKey As K, vacantValue As V
+        CopyKey storedKeys(used), vacantKey
+        CopyValue storedItems(used), vacantValue
+        used -= 1
+        Reindex
+    End Sub
+
+    [Description("Release all entries and keep the comparison settings.")]
+    Public Sub RemoveAll()
+        CheckWritable
+        used = 0
+        capacity = 0
+        Erase heads, links, hashes, storedKeys, storedItems
+    End Sub
+
+    [Description("Return a zero-based typed snapshot of keys in insertion order.")]
+    Public Function Keys() As K()
+        Dim view() As K, i As Long
+        If used > 0 Then ReDim view(0 To used - 1)
+        For i = 1 To used
+            CopyKey view(i - 1), storedKeys(i)
+        Next
+        Return view
+    End Function
+
+    [Description("Return a zero-based typed snapshot of items in insertion order.")]
+    Public Function Items() As V()
+        Dim view() As V, i As Long
+        If used > 0 Then ReDim view(0 To used - 1)
+        For i = 1 To used
+            CopyValue view(i - 1), storedItems(i)
+        Next
+        Return view
+    End Function
+
+    [Description("Return a zero-based snapshot of read-only pairs in insertion order.")]
+    Public Function Pairs() As KeyValuePair(Of K, V)()
+        Dim view() As KeyValuePair(Of K, V), i As Long
+        If used > 0 Then ReDim view(0 To used - 1)
+        For i = 1 To used
+            Set view(i - 1) = New KeyValuePair(Of K, V)(storedKeys(i), storedItems(i))
+        Next
+        Return view
+    End Function
+
+    [Enumerator, Hidden]
+    Public Function _NewEnum() As stdole.IUnknown
+        Dim view As New Collection, i As Long
+        Dim pair As KeyValuePair(Of K, V)
+        For i = 1 To used
+            Set pair = New KeyValuePair(Of K, V)(storedKeys(i), storedItems(i))
+            view.Add pair
+        Next
+        Return view.[_NewEnum]
+    End Function
+End Class

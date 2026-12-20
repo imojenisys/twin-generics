@@ -102,13 +102,14 @@ Module MainModule
         s = good.ErrorValue
         If Err.Number <> vbObjectError + 1003 Then GoTo Failed
         On Error GoTo 0
-        On Error GoTo ListFailed
+        On Error GoTo CollectionFailed
         TestLists
+        TestDictionaries
         Print #1, "PASS"
         Close #1
         Exit Sub
-ListFailed:
-        Print #1, "List", Err.Number, Err.Description
+CollectionFailed:
+        Print #1, "Collections", Err.Number, Err.Description
 Failed:
         Print #1, "FAIL"
         Close #1

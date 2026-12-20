@@ -1,0 +1,165 @@
+[COMCreatable(False)]
+Public Class CollisionRule
+    Implements IKeyRule(Of Long)
+    Public Fail As Boolean
+    Public Function Hash(ByVal k As Long) As Long Implements IKeyRule(Of Long).Hash
+        Return &H80000000
+    End Function
+    Public Function Equal(ByVal a As Long, ByVal b As Long) As Boolean Implements IKeyRule(Of Long).Equal
+        If Fail Then Err.Raise 614
+        Return a = b
+    End Function
+End Class
+
+Module DictionaryTests
+    Public Sub TestDictionaries()
+        Dim singlePair As KeyValuePair(Of String, Long) = New KeyValuePair(Of String, Long)("Zero", 0&)
+        If singlePair.Key <> "Zero" Or singlePair.Value <> 0 Then Err.Raise 600
+        TestScores
+        TestGrowth
+        TestCollisions
+        TestReferences
+        If Alive <> 0 Then Err.Raise 630
+    End Sub
+
+    Private Sub TestScores()
+        Dim scores As New Dictionary(Of String, Long)
+        Dim pair As KeyValuePair(Of String, Long), n As Long
+        For Each pair In scores
+            Err.Raise 601
+        Next
+        scores.Add "Alice", 1&
+        scores("alice") = 2&
+        If scores.CompareMode <> vbBinaryCompare Or scores.Count <> 2 Then Err.Raise 602
+        scores.RemoveAll
+        scores.CompareMode = vbTextCompare
+        scores("Alice") = 1&
+        scores("Bob") = 0&
+        scores("ALICE") = 42&
+        If scores.Count <> 2 Or scores("alice") <> 42 Then Err.Raise 603
+        n = 99
+        If scores.TryGet("missing", n) Or n <> 99 Then Err.Raise 604
+        If Not scores.TryGet("Bob", n) Or n <> 0 Then Err.Raise 605
+        On Error Resume Next
+        scores.Add "alice", 21&
+        If Err.Number <> 457 Then GoTo Bad
+        Err.Clear
+        n = scores("missing")
+        If Err.Number <> 32811 Then GoTo Bad
+        Err.Clear
+        scores.Key("Alice") = "Bob"
+        If Err.Number <> 457 Then GoTo Bad
+        Err.Clear
+        scores.CompareMode = vbBinaryCompare
+        If Err.Number <> 5 Then GoTo Bad
+        Err.Clear
+        scores.Remove "missing"
+        If Err.Number <> 32811 Then GoTo Bad
+        On Error GoTo 0
+        If scores.Count <> 2 Or scores.Exists("missing") Then Err.Raise 606
+        Dim keys() As String, values() As Long, pairs() As KeyValuePair(Of String, Long)
+        keys = scores.Keys()
+        values = scores.Items()
+        pairs = scores.Pairs()
+        scores.Key("Bob") = "Robert"
+        scores("Robert") = 7&
+        If scores.Exists("Bob") Or Not scores.Exists("Robert") Then Err.Raise 607
+        Dim seen As String
+        For Each pair In scores
+            seen = seen & pair.Key & CStr(pair.Value)
+            scores.RemoveAll
+        Next
+        If seen <> "Alice42Robert7" Or scores.CompareMode <> vbTextCompare Then Err.Raise 608
+        If LBound(pairs) <> 0 Or UBound(pairs) <> 1 Then Err.Raise 609
+        If keys(0) <> "Alice" Or values(0) <> 42 Or pairs(1).Key <> "Bob" Or pairs(1).Value <> 0 Then Err.Raise 610
+        Exit Sub
+Bad:
+        On Error GoTo 0
+        Err.Raise 611
+    End Sub
+
+    Private Sub TestGrowth()
+        Dim words As New Dictionary(Of String, Long)
+        Dim i As Long, prefix As String
+        prefix = String$(60, "Z") & ChrW$(&H3A9)
+        For i = 0 To 128
+            words.Add prefix & CStr(i), i
+        Next
+        For i = 0 To 128
+            If words(prefix & CStr(i)) <> i Then Err.Raise 640
+        Next
+        words.Key(prefix & "1") = ""
+        If words("") <> 1 Or words.Exists(prefix & "1") Then Err.Raise 641
+        Dim d As New Dictionary(Of Long, String)
+        d(-1&) = "first"
+        d(0&) = "second"
+        Dim pair As KeyValuePair(Of Long, String), inner As KeyValuePair(Of Long, String)
+        Dim visits As Long
+        For Each pair In d
+            For Each inner In d
+                visits += 1
+            Next
+        Next
+        If visits <> 4 Then Err.Raise 642
+        d.Remove -1&
+        If d(0&) <> "second" Then Err.Raise 643
+    End Sub
+
+    Private Sub TestCollisions()
+        Dim rule As New CollisionRule
+        Dim d As Dictionary(Of Long, String) = New Dictionary(Of Long, String)(rule)
+        Dim i As Long
+        For i = 1 To 65
+            d.Add i, CStr(i)
+        Next
+        d.Remove 65&
+        d.Remove 33&
+        d.Remove 1&
+        d.Add 1&, "last"
+        For i = 2 To 64
+            If i <> 33 Then
+                If d(i) <> CStr(i) Then Err.Raise 612
+            End If
+        Next
+        Dim allKeys() As Long
+        allKeys = d.Keys()
+        If d.Count <> 63 Or allKeys(62) <> 1 Then Err.Raise 613
+        rule.Fail = True
+        On Error Resume Next
+        d.Add 66&, "failure"
+        Dim failure As Long = Err.Number
+        On Error GoTo 0
+        rule.Fail = False
+        If failure <> 614 Or d.Exists(66&) Then Err.Raise 615
+        d.Add 66&, "ok"
+        If d(66&) <> "ok" Then Err.Raise 616
+    End Sub
+
+    Private Sub TestReferences()
+        Dim d As New Dictionary(Of Entry, Entry)
+        Dim a As Entry, b As Entry, emptyRef As Entry
+        Set a = New Entry
+        Set b = New Entry
+        Set d(a) = b
+        If Not d(a) Is b Then Err.Raise 620
+        Dim view() As KeyValuePair(Of Entry, Entry)
+        view = d.Pairs()
+        Dim entryPair As KeyValuePair(Of Entry, Entry)
+        For Each entryPair In d
+            If Not entryPair.Key Is a Or Not entryPair.Value Is b Then Err.Raise 626
+            Exit For
+        Next
+        Set entryPair = Nothing
+        Set d.Key(a) = b
+        Set d(b) = Nothing
+        If d.Exists(a) Or Not d.Exists(b) Then Err.Raise 621
+        If Not d.TryGet(b, emptyRef) Or Not emptyRef Is Nothing Then Err.Raise 622
+        d.RemoveAll
+        If Not view(0).Key Is a Or Not view(0).Value Is b Then Err.Raise 623
+        Set a = Nothing
+        Set b = Nothing
+        If Alive <> 2 Then Err.Raise 624
+        Erase view
+        If Alive <> 0 Then Err.Raise 625
+    End Sub
+End Module

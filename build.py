@@ -39,7 +39,7 @@ with tempfile.TemporaryDirectory(dir=OUT, ignore_cleanup_errors=True) as tmp:
     run(launcher, 'export', pack, package)
     meta = json.loads((package/'Settings').read_text(encoding='utf-8-sig'))
     assert meta['project.id'] == '{1D8B86A6-14F3-4BC1-A333-511A46219D1F}'
-    assert (meta['project.versionMajor'], meta['project.versionMinor']) == (1, 2)
+    assert (meta['project.versionMajor'], meta['project.versionMinor']) == (1, 3)
     for source in (ROOT/'Generics/Sources').glob('*.twin'):
         exported = (package/'Sources'/source.name).read_text(encoding='utf-8-sig')
         for line in source.read_text(encoding='utf-8-sig').splitlines():
@@ -56,6 +56,7 @@ with tempfile.TemporaryDirectory(dir=OUT, ignore_cleanup_errors=True) as tmp:
     settings.write_text(json.dumps(config, indent=2), encoding='utf-8')
     (consumer/'Sources/MainModule.twin').write_bytes((ROOT/'tests/consumer.twin').read_bytes())
     (consumer/'Sources/ListTests.twin').write_bytes((ROOT/'tests/list.twin').read_bytes())
+    (consumer/'Sources/DictionaryTests.twin').write_bytes((ROOT/'tests/dictionary.twin').read_bytes())
     test = work/'Consumer.twinproj'
     run(launcher, 'pack', consumer, test)
     run(launcher, 'compile', test, '--arch', 'win32', '--ide', ide/'twinBASIC.exe')
@@ -67,22 +68,27 @@ with tempfile.TemporaryDirectory(dir=OUT, ignore_cleanup_errors=True) as tmp:
         if result.read_text().strip() != 'PASS':
             raise RuntimeError(result.read_text())
         print(f'PASS imported package win{bits}', flush=True)
-    # A second consumer avoids masking inference bugs with unrelated declarations.
+    # Each demo compiles alone so unrelated declarations cannot mask inference bugs.
     (consumer/'Sources/ListTests.twin').unlink()
-    (consumer/'Sources/MainModule.twin').write_bytes((ROOT/'tests/ListDemo.twin').read_bytes())
-    demo = work/'ListDemo.twinproj'
-    run(launcher, 'pack', consumer, demo)
-    for bits in ('32', '64'):
-        exe = work/f'Build/NewProject_win{bits}.exe'
-        exe.unlink(missing_ok=True)
-        build(demo, bits)
-        result = work/'demo.txt'
-        result.unlink(missing_ok=True)
-        run(exe)
-        if result.read_text().strip() != 'Ada,Alice,fig,pear,plum':
-            raise RuntimeError(result.read_text())
-        print(f'PASS standalone list example win{bits}', flush=True)
+    (consumer/'Sources/DictionaryTests.twin').unlink()
+    demos = []
+    for name, expected in [('ListDemo', 'Ada,Alice,fig,pear,plum'),
+                           ('DictionaryDemo', 'Alice=10 Bob=20')]:
+        (consumer/'Sources/MainModule.twin').write_bytes((ROOT/f'tests/{name}.twin').read_bytes())
+        demo = work/f'{name}.twinproj'
+        run(launcher, 'pack', consumer, demo)
+        for bits in ('32', '64'):
+            exe = work/f'Build/NewProject_win{bits}.exe'
+            exe.unlink(missing_ok=True)
+            build(demo, bits)
+            result = work/'demo.txt'
+            result.unlink(missing_ok=True)
+            run(exe)
+            if result.read_text().strip() != expected:
+                raise RuntimeError(result.read_text())
+            print(f'PASS standalone {name} win{bits}', flush=True)
+        demos.append((demo, demo.name))
     args.output.mkdir(parents=True, exist_ok=True)
-    for src, name in [(pack,'Generics.twinpack'), (project,'Generics.twinproj'), (test,'Consumer.twinproj'),
-                      (demo,'ListDemo.twinproj')]:
+    for src, name in [(pack,'Generics.twinpack'), (project,'Generics.twinproj'),
+                      (test,'Consumer.twinproj'), *demos]:
         (args.output/name).write_bytes(src.read_bytes())
