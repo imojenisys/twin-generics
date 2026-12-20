@@ -42,6 +42,7 @@ Public Class Dictionary(Of K, V)
         mode = Value
     End Property
 
+    ' BEGIN shared key routines
     Private Sub CheckWritable()
         If inRule Then Err.Raise 5, "Generics.Dictionary", "Cannot modify the dictionary inside a key rule."
     End Sub
@@ -54,6 +55,7 @@ Public Class Dictionary(Of K, V)
     Private Sub CopyKey(ByRef dest As K, ByRef src As K)
         dest = src
     End Sub
+    ' END shared key routines
 
     [CompileIf(IsObject(Of V))]
     Private Sub CopyValue(ByRef dest As V, ByRef src As V)
@@ -64,6 +66,7 @@ Public Class Dictionary(Of K, V)
         dest = src
     End Sub
 
+    ' BEGIN shared key routines
     [CompileIf(IsObject(Of K))]
     Private Function Same(ByRef a As K, ByRef b As K) As Boolean
         Return a Is b
@@ -164,6 +167,7 @@ Failed:
             LinkEntry i
         Next
     End Sub
+    ' END shared key routines
 
     Private Sub WriteItem(ByRef needle As K, ByRef value As V, ByVal adding As Boolean)
         CheckWritable

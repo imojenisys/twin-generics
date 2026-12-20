@@ -1,0 +1,20 @@
+Module MainModule
+    Public Sub Main()
+        Dim developers As New Set(Of String)
+        Dim testers As New Set(Of String)
+        developers.Add "Ada"
+        developers.Add "Jo"
+        testers.Add "Jo"
+        testers.Add "Sam"
+        Dim everyone As Set(Of String)
+        Set everyone = developers.Union(testers)
+        Dim person As String, output As String
+        For Each person In everyone
+            Debug.Print person
+            output = output & person & " "
+        Next
+        Open "demo.txt" For Output As #1
+        Print #1, output
+        Close #1
+    End Sub
+End Module

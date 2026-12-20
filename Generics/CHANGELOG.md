@@ -1,3 +1,8 @@
+# Generics 1.5.0.0
+
+- Add stable Set.SortedItems snapshots and AVL-backed SortedSet(Of T) with comparer-defined membership.
+- Add Set(Of T), insertion-ordered snapshots, non-mutating set algebra and relationship tests.
+
 # Generics 1.4.0.0
 
 - Add Stack(Of T) and Queue(Of T) with typed storage, Try methods and snapshots in removal order.

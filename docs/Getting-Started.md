@@ -1,12 +1,16 @@
 # Getting started
 
-For the 1.4 preview, use the local Generics.twinpack produced by [the build](../README.md#build-and-verify). The older TWINSERV 1.0 package contains only tuples. The preview uses the same project ID, so use one version in a project at a time.
+For the 1.5 preview, use the local Generics.twinpack produced by [the build](../README.md#build-and-verify). The older TWINSERV 1.0 package contains only tuples. The preview uses the same project ID, so use one version in a project at a time.
 
 Open **out/ListDemo.twinproj** in twinBASIC to run a complete example with the package already embedded. The [demo source](../tests/ListDemo.twin) shows both ordinary sorting and ordering by string length. It writes `Ada,Alice,fig,pear,plum` to demo.txt in the working directory.
 
 Open **out/DictionaryDemo.twinproj** for [pair enumeration](../tests/DictionaryDemo.twin). The demo writes `Alice=10 Bob=20` to demo.txt.
 
 Open **out/OrderDemo.twinproj** to compare [Stack and Queue](Collections/Stack-and-Queue.md). The example writes `second first` to demo.txt.
+
+Open **out/SetDemo.twinproj** for [Set](Collections/Set.md). Its union example writes `Ada Jo Sam` to demo.txt.
+
+Open **out/SortedSetDemo.twinproj** to compare three ways of [ordering employees](Collections/SortedSet.md). The result is `17 63 42 | 17 63 | 17 42 63`.
 
 In your own project, add the local twinPack as a package reference. Put this inside a procedure and run it.
 

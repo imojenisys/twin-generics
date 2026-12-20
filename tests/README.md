@@ -1,8 +1,8 @@
 # Imported package tests
 
 Run python build.py --ide "C:\path\to\twinBASIC" from the repository root.
-The consumer, list, dictionary and order test modules run together against the exported twinPack.
-ListDemo, DictionaryDemo, HashDemo and OrderDemo each check an example in isolation.
+The consumer, list, dictionary, order, set and sorted set test modules run together against the exported twinPack.
+ListDemo, DictionaryDemo, HashDemo, OrderDemo, SetDemo and SortedSetDemo each check an example in isolation.
 The identity tests cover two interfaces on the same object and use the Windows Scripting.Dictionary COM component for late-bound keys.
 Use --output to keep builds from different compilers in separate directories.
 
@@ -44,3 +44,17 @@ TB5001 at the generic helper calls, even with explicit type arguments.
 The compiler reported that it could not coerce OptionalValue to OptionalValue,
 or Result to Result. Storing a generic UDT in an array works inside a generic
 class in nested.twin. TB5001.twin reproduces the error on line 10.
+
+## Maintaining shared key routines
+
+Set uses typed storage directly. A packaged Dictionary(Of T, Boolean) field
+in a generic wrapper compiled but lost entries in an isolated consumer on
+Beta 1063 Win64. Edit the marked key routines in Dictionary.twin and run
+`python sync_keys.py` to update the corresponding section in Set.twin.
+The build rejects stale or missing sections. Both files ship in the pack.
+
+The same script copies the marked default comparisons from List to both
+set classes and the marked algebra methods from Set to SortedSet. Edit the
+source blocks and run `python sync_keys.py` before building. The sorted
+tests exercise callback errors, monotone insertions, mixed deletion order,
+slot reuse, comparison count bounds and object release.

@@ -1,0 +1,180 @@
+[COMCreatable(False)]
+Public Class MeasuredOrder
+    Implements ICompare(Of Long)
+    Public Calls As Long
+    Public Target As SortedSet(Of Long)
+
+    Public Function Compare(ByVal a As Long, ByVal b As Long) As Long Implements ICompare(Of Long).Compare
+        Calls += 1
+        If Not Target Is Nothing Then Target.Clear
+        If a < b Then Return -1
+        If a > b Then Return 1
+        Return 0
+    End Function
+End Class
+
+Module SortedTests
+    Public Sub TestSortedSets()
+        CheckSnapshots
+        CheckTree
+        CheckAlgebra
+        CheckObjectOrder
+        If Alive <> 0 Then Err.Raise 950
+    End Sub
+
+    Private Sub CheckSnapshots()
+        Dim s As New Set(Of Long), rule As New DigitRule
+        Dim view() As Long
+        view = s.SortedItems()
+        s.Add 32&
+        s.Add 21&
+        s.Add 11&
+        s.Add 2&
+        view = s.SortedItems(rule)
+        If LBound(view) <> 0 Or UBound(view) <> 3 Then Err.Raise 951
+        If view(0) <> 21 Or view(1) <> 11 Or view(2) <> 32 Or view(3) <> 2 Then Err.Raise 952
+        view(0) = 999
+        view = s.SortedItems()
+        If view(0) <> 2 Or view(3) <> 32 Then Err.Raise 953
+        view = s.Items()
+        If view(0) <> 32 Or view(3) <> 2 Or s.Count <> 4 Then Err.Raise 954
+        rule.Fail = True
+        On Error Resume Next
+        view = s.SortedItems(rule)
+        Dim failure As Long = Err.Number
+        On Error GoTo 0
+        If failure <> 567 Or Not s.Add(88&) Then Err.Raise 955
+    End Sub
+
+    Private Sub CheckTree()
+        Dim rule As New MeasuredOrder
+        Dim tree As SortedSet(Of Long) = New SortedSet(Of Long)(rule)
+        Dim i As Long, n As Long, value As Long, snapshot() As Long
+        On Error Resume Next
+        value = tree.Min
+        If Err.Number <> 9 Then GoTo Bad
+        Err.Clear
+        value = tree.Max
+        If Err.Number <> 9 Then GoTo Bad
+        On Error GoTo 0
+        For i = 0 To 1023
+            rule.Calls = 0
+            If Not tree.Add(i) Or rule.Calls > 16 Then Err.Raise 956
+        Next
+        If tree.Count <> 1024 Or tree.Min <> 0 Or tree.Max <> 1023 Then Err.Raise 957
+        ' Odd stride visits every position exactly once, including interior nodes.
+        For i = 0 To 1023
+            n = (i * 733) Mod 1024
+            rule.Calls = 0
+            If Not tree.Remove(n) Or rule.Calls > 16 Then Err.Raise 958
+            If tree.Remove(n) Or tree.Contains(n) Then Err.Raise 959
+            If tree.Count <> 1023 - i Then Err.Raise 960
+            If i Mod 37 = 0 Then
+                snapshot = tree.Items()
+                If UBound(snapshot) <> tree.Count - 1 Then Err.Raise 961
+                Dim j As Long
+                For j = 1 To UBound(snapshot)
+                    If snapshot(j) <= snapshot(j - 1) Then Err.Raise 962
+                Next
+            End If
+        Next
+        For i = 1024 To 0 Step -1
+            If Not tree.Add(i) Then Err.Raise 963
+        Next
+        If tree.Add(5&) Or tree.Count <> 1025 Then Err.Raise 964
+        Set rule.Target = tree
+        On Error Resume Next
+        tree.Add 1025&
+        Dim failure As Long = Err.Number
+        On Error GoTo 0
+        Set rule.Target = Nothing
+        If failure <> 5 Or tree.Count <> 1025 Then Err.Raise 965
+        If Not tree.Remove(1024&) Then Err.Raise 966
+        i = 0
+        For Each value In tree
+            If value <> i Then Err.Raise 967
+            If i = 0 Then tree.Clear
+            i += 1
+        Next
+        If i <> 1024 Or tree.Count <> 0 Then Err.Raise 968
+        Exit Sub
+Bad:
+        On Error GoTo 0
+        Err.Raise 969
+    End Sub
+
+    Private Sub CheckAlgebra()
+        Dim a As New SortedSet(Of String), b As New SortedSet(Of String)
+        Dim result As SortedSet(Of String)
+        If Not a.IsSubsetOf(b) Or a.Overlaps(b) Then Err.Raise 970
+        a.Add "C"
+        a.Add "A"
+        b.Add "B"
+        b.Add "C"
+        Set result = a.Union(b)
+        If result.Count <> 3 Or result.Min <> "A" Or result.Max <> "C" Then Err.Raise 971
+        If Not result.IsSupersetOf(a) Or Not a.Overlaps(b) Then Err.Raise 972
+        Set result = a.Intersect(b)
+        If result.Count <> 1 Or Not result.Contains("C") Then Err.Raise 973
+        Set result = a.Difference(b)
+        If result.Count <> 1 Or Not result.Contains("A") Then Err.Raise 974
+        Set result = a.SymmetricDifference(b)
+        If result.Count <> 2 Or result.Contains("C") Then Err.Raise 975
+        If a.Count <> 2 Or b.Count <> 2 Then Err.Raise 976
+        Dim rule As New DigitRule, other As New DigitRule
+        Dim x As SortedSet(Of Long) = New SortedSet(Of Long)(rule)
+        Dim y As SortedSet(Of Long) = New SortedSet(Of Long)(rule)
+        Dim z As SortedSet(Of Long) = New SortedSet(Of Long)(other)
+        x.Add 31&
+        y.Add 11&
+        If Not x.Contains(21&) Or x.Add(41&) Then Err.Raise 977
+        Dim merged As SortedSet(Of Long) = x.Union(y)
+        If merged.Count <> 1 Or merged.Min <> 31 Or Not merged.SortOrder Is rule Then Err.Raise 978
+        If Not merged.Remove(51&) Or merged.Count <> 0 Then Err.Raise 979
+        On Error Resume Next
+        Set merged = x.Union(z)
+        Dim failure As Long = Err.Number
+        On Error GoTo 0
+        If failure <> 5 Then Err.Raise 980
+    End Sub
+
+    Private Sub CheckObjectOrder()
+        Dim rule As New EntryOrder
+        Dim tree As SortedSet(Of Entry) = New SortedSet(Of Entry)(rule)
+        Dim a As Entry, b As Entry, c As Entry, view() As Entry
+        Set a = New Entry
+        Set b = New Entry
+        Set c = New Entry
+        a.Id = 2
+        b.Id = 1
+        c.Id = 3
+        Dim members As New Set(Of Entry)
+        members.Add a
+        members.Add b
+        members.Add c
+        view = members.SortedItems(rule)
+        If Not view(0) Is b Or Not view(1) Is a Or Not view(2) Is c Then Err.Raise 987
+        Erase view
+        members.Clear
+        tree.Add a
+        tree.Add b
+        tree.Add c
+        If Not tree.Min Is b Or Not tree.Max Is c Then Err.Raise 981
+        If Not tree.Remove(a) Then Err.Raise 982
+        Set a = Nothing
+        If Alive <> 2 Then Err.Raise 983
+        view = tree.Items()
+        tree.Clear
+        If Not view(0) Is b Or Not view(1) Is c Then Err.Raise 984
+        Erase view
+        Set b = Nothing
+        Set c = Nothing
+        If Alive <> 0 Then Err.Raise 985
+        On Error Resume Next
+        Dim invalid As SortedSet(Of Entry)
+        Set invalid = New SortedSet(Of Entry)
+        Dim failure As Long = Err.Number
+        On Error GoTo 0
+        If failure <> 5 Then Err.Raise 986
+    End Sub
+End Module

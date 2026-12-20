@@ -5,6 +5,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from sync_keys import check_keys
+
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / 'out'
 parser = argparse.ArgumentParser()
@@ -26,6 +28,7 @@ def build(project, bits):
     run(ide/'twinBASIC.exe', project, f'--buildAndExit{bits}')
 
 
+check_keys()
 OUT.mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory(dir=OUT, ignore_cleanup_errors=True) as tmp:
     work = Path(tmp)
@@ -39,7 +42,7 @@ with tempfile.TemporaryDirectory(dir=OUT, ignore_cleanup_errors=True) as tmp:
     run(launcher, 'export', pack, package)
     meta = json.loads((package/'Settings').read_text(encoding='utf-8-sig'))
     assert meta['project.id'] == '{1D8B86A6-14F3-4BC1-A333-511A46219D1F}'
-    assert (meta['project.versionMajor'], meta['project.versionMinor']) == (1, 4)
+    assert (meta['project.versionMajor'], meta['project.versionMinor']) == (1, 5)
     for source in (ROOT/'Generics/Sources').glob('*.twin'):
         exported = (package/'Sources'/source.name).read_text(encoding='utf-8-sig')
         for line in source.read_text(encoding='utf-8-sig').splitlines():
@@ -58,6 +61,8 @@ with tempfile.TemporaryDirectory(dir=OUT, ignore_cleanup_errors=True) as tmp:
     (consumer/'Sources/ListTests.twin').write_bytes((ROOT/'tests/list.twin').read_bytes())
     (consumer/'Sources/DictionaryTests.twin').write_bytes((ROOT/'tests/dictionary.twin').read_bytes())
     (consumer/'Sources/OrderTests.twin').write_bytes((ROOT/'tests/order.twin').read_bytes())
+    (consumer/'Sources/SetTests.twin').write_bytes((ROOT/'tests/set.twin').read_bytes())
+    (consumer/'Sources/SortedTests.twin').write_bytes((ROOT/'tests/sorted.twin').read_bytes())
     test = work/'Consumer.twinproj'
     run(launcher, 'pack', consumer, test)
     run(launcher, 'compile', test, '--arch', 'win32', '--ide', ide/'twinBASIC.exe')
@@ -73,11 +78,15 @@ with tempfile.TemporaryDirectory(dir=OUT, ignore_cleanup_errors=True) as tmp:
     (consumer/'Sources/ListTests.twin').unlink()
     (consumer/'Sources/DictionaryTests.twin').unlink()
     (consumer/'Sources/OrderTests.twin').unlink()
+    (consumer/'Sources/SetTests.twin').unlink()
+    (consumer/'Sources/SortedTests.twin').unlink()
     demos = []
     for name, expected in [('ListDemo', 'Ada,Alice,fig,pear,plum'),
                            ('DictionaryDemo', 'Alice=10 Bob=20'),
                            ('HashDemo', 'PASS padded keys and collisions'),
-                           ('OrderDemo', 'second first')]:
+                           ('OrderDemo', 'second first'),
+                           ('SetDemo', 'Ada Jo Sam'),
+                           ('SortedSetDemo', '17 63 42 | 17 63 | 17 42 63')]:
         (consumer/'Sources/MainModule.twin').write_bytes((ROOT/f'tests/{name}.twin').read_bytes())
         demo = work/f'{name}.twinproj'
         run(launcher, 'pack', consumer, demo)
