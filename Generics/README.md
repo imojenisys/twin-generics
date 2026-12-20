@@ -25,7 +25,8 @@ the destination unchanged. A stored zero, empty string or Nothing is a
 successful lookup. Use Set to assign an object returned by Item. Pass the
 destination directly to TryGet, including for objects.
 
-Use the full name TypedCollection. On Betas 1046 and 1063,
+**Naming note** — `TypedCollection` is a temporary name and may change in a
+future release. Use `TypedCollection(Of T)` for now. On Betas 1046 and 1063,
 `Collection(Of Long)` can silently create the built-in untyped Collection.
 
 ### Positions and keys

@@ -1,5 +1,5 @@
 [COMCreatable(False)]
-[Description("A collection of typed values with one-based positions and optional string keys.")]
+[Description("A collection of typed values with one-based positions and optional string keys. The name TypedCollection is temporary and may change in a future release.")]
 Public Class TypedCollection(Of T)
     ' The native collection holds only Long slot numbers. It owns key matching,
     ' ordering and selector errors. Values never pass through its Item member.
