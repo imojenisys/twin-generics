@@ -1,0 +1,315 @@
+[COMCreatable(False)]
+[Description("Unique values in insertion order. Set operations return independent collections.")]
+Public Class Set(Of T)
+    Private storedKeys() As T
+    Private hashes() As Long, heads() As Long, links() As Long
+    Private used As Long, capacity As Long, mode As Long
+    Private inRule As Boolean
+    Private rule As IKeyRule(Of T)
+
+    [Description("Optionally supply a shared equality and hashing rule.")]
+    Public Sub New(Optional ByVal KeyRule As IKeyRule(Of T) = Nothing)
+        Set rule = KeyRule
+    End Sub
+
+    [Description("Number of distinct values.")]
+    Public Property Get Count() As Long
+        Return used
+    End Property
+
+    [Description("String comparison defaults to binary. Change only while empty with no custom rule.")]
+    Public Property Get CompareMode() As Long
+        Return mode
+    End Property
+
+    Public Property Let CompareMode(ByVal Value As Long)
+        CheckWritable
+        If used <> 0 Or Not rule Is Nothing Or VarType(Of T) <> vbString Then Err.Raise 5
+        If Value <> vbBinaryCompare And Value <> vbTextCompare Then Err.Raise 5
+        mode = Value
+    End Property
+
+    [Description("The custom rule supplied at construction, or Nothing for built-in comparison.")]
+    Public Property Get KeyRule() As IKeyRule(Of T)
+        Return rule
+    End Property
+
+    [Description("Insert a new value. Return False if it was already present.")]
+    Public Function Add(ByVal Item As T) As Boolean
+        CheckWritable
+        Dim h As Long
+        If Locate(Item, h) <> 0 Then Return False
+        If used = capacity Then
+            Dim size As Long
+            If capacity = 0 Then size = 8 Else size = capacity * 2
+            ReDim Preserve storedKeys(1 To size)
+            ReDim Preserve hashes(1 To size)
+            ReDim Preserve links(1 To size)
+            capacity = size
+            Reindex
+        End If
+        CopyKey storedKeys(used + 1), Item
+        used += 1
+        hashes(used) = h
+        LinkEntry used
+        Return True
+    End Function
+
+    [Description("Return True when the value belongs to this set.")]
+    Public Function Contains(ByVal Item As T) As Boolean
+        Dim h As Long
+        Return Locate(Item, h) <> 0
+    End Function
+
+    [Description("Remove a value. Return False if it was absent.")]
+    Public Function Remove(ByVal Item As T) As Boolean
+        CheckWritable
+        Dim h As Long, pos As Long, i As Long
+        pos = Locate(Item, h)
+        If pos = 0 Then Return False
+        For i = pos To used - 1
+            CopyKey storedKeys(i), storedKeys(i + 1)
+            hashes(i) = hashes(i + 1)
+        Next
+        Dim vacant As T
+        CopyKey storedKeys(used), vacant
+        used -= 1
+        Reindex
+        Return True
+    End Function
+
+    [Description("Remove all values and keep the comparison settings.")]
+    Public Sub Clear()
+        CheckWritable
+        used = 0
+        capacity = 0
+        Erase storedKeys, heads, links, hashes
+    End Sub
+
+    [Description("Return a zero-based typed snapshot in insertion order.")]
+    Public Function Items() As T()
+        Dim view() As T, i As Long
+        If used > 0 Then ReDim view(0 To used - 1)
+        For i = 1 To used
+            CopyKey view(i - 1), storedKeys(i)
+        Next
+        Return view
+    End Function
+
+    [Enumerator, Hidden]
+    Public Function _NewEnum() As stdole.IUnknown
+        Dim view As New Collection
+        Dim i As Long
+        For i = 1 To used
+            view.Add storedKeys(i)
+        Next
+        Return view.[_NewEnum]
+    End Function
+
+    Private Sub CheckOther(ByVal Other As Set(Of T))
+        If Other Is Nothing Then Err.Raise 91
+        If Not rule Is Other.KeyRule Then Err.Raise 5, "Generics.Set", "Use the same key rule instance."
+        If CompareMode <> Other.CompareMode Then Err.Raise 5, "Generics.Set", "Use matching comparison modes."
+    End Sub
+
+    Private Function NewResult() As Set(Of T)
+        Dim result As Set(Of T) = New Set(Of T)(rule)
+        If CompareMode = vbTextCompare Then result.CompareMode = vbTextCompare
+        Return result
+    End Function
+
+    ' Include every source item when filter is Nothing. Otherwise select
+    ' members or non-members, always preserving the source order.
+    Private Sub AppendTo(ByVal result As Set(Of T), ByVal source As Set(Of T), ByVal filterSet As Set(Of T), ByVal members As Boolean)
+        If source.Count = 0 Then Exit Sub
+        Dim data() As T, i As Long
+        data = source.Items()
+        For i = 0 To UBound(data)
+            If filterSet Is Nothing Then
+                result.Add data(i)
+            ElseIf filterSet.Contains(data(i)) = members Then
+                result.Add data(i)
+            End If
+        Next
+    End Sub
+
+    [Description("Return all values from both sets, retaining the first occurrence.")]
+    Public Function Union(ByVal Other As Set(Of T)) As Set(Of T)
+        CheckOther Other
+        Dim result As Set(Of T) = NewResult()
+        AppendTo result, Me, Nothing, False
+        AppendTo result, Other, Nothing, False
+        Return result
+    End Function
+
+    [Description("Return the values common to both sets.")]
+    Public Function Intersect(ByVal Other As Set(Of T)) As Set(Of T)
+        CheckOther Other
+        Dim result As Set(Of T) = NewResult()
+        AppendTo result, Me, Other, True
+        Return result
+    End Function
+
+    [Description("Return the values in this set that are absent from Other.")]
+    Public Function Difference(ByVal Other As Set(Of T)) As Set(Of T)
+        CheckOther Other
+        Dim result As Set(Of T) = NewResult()
+        AppendTo result, Me, Other, False
+        Return result
+    End Function
+
+    [Description("Return the values that belong to exactly one set.")]
+    Public Function SymmetricDifference(ByVal Other As Set(Of T)) As Set(Of T)
+        CheckOther Other
+        Dim result As Set(Of T) = NewResult()
+        AppendTo result, Me, Other, False
+        AppendTo result, Other, Me, False
+        Return result
+    End Function
+
+    [Description("True if every member of this set belongs to Other, including equal sets.")]
+    Public Function IsSubsetOf(ByVal Other As Set(Of T)) As Boolean
+        CheckOther Other
+        If Count > Other.Count Then Return False
+        If Count = 0 Then Return True
+        Dim data() As T, i As Long
+        data = Items()
+        For i = 0 To UBound(data)
+            If Not Other.Contains(data(i)) Then Return False
+        Next
+        Return True
+    End Function
+
+    [Description("True if every member of Other belongs to this set, including equal sets.")]
+    Public Function IsSupersetOf(ByVal Other As Set(Of T)) As Boolean
+        CheckOther Other
+        Return Other.IsSubsetOf(Me)
+    End Function
+
+    [Description("True if the two sets have a member in common.")]
+    Public Function Overlaps(ByVal Other As Set(Of T)) As Boolean
+        CheckOther Other
+        If Count = 0 Or Other.Count = 0 Then Return False
+        Dim data() As T, i As Long
+        data = Items()
+        For i = 0 To UBound(data)
+            If Other.Contains(data(i)) Then Return True
+        Next
+        Return False
+    End Function
+    ' BEGIN shared key routines
+    Private Sub CheckWritable()
+        If inRule Then Err.Raise 5, "Generics.Set", "Cannot modify the dictionary inside a key rule."
+    End Sub
+
+    [CompileIf(IsObject(Of T))]
+    Private Sub CopyKey(ByRef dest As T, ByRef src As T)
+        Set dest = src
+    End Sub
+    [CompileIf(Not IsObject(Of T))]
+    Private Sub CopyKey(ByRef dest As T, ByRef src As T)
+        dest = src
+    End Sub
+
+    [CompileIf(IsObject(Of T))]
+    Private Function Same(ByRef a As T, ByRef b As T) As Boolean
+        Return a Is b
+    End Function
+    [CompileIf(VarType(Of T) = vbString)]
+    Private Function Same(ByRef a As T, ByRef b As T) As Boolean
+        Return StrComp(a, b, mode) = 0
+    End Function
+    [CompileIf(Not IsObject(Of T) And VarType(Of T) <> vbString)]
+    Private Function Same(ByRef a As T, ByRef b As T) As Boolean
+        Return a = b
+    End Function
+
+    [CompileIf(VarType(Of T) = vbString)]
+    Private Function DefaultHash(ByRef k1 As T) As Long
+        ' Locale-aware equality can equate strings with different code units.
+        If mode = vbTextCompare Then Return 0
+        Dim i As Long, h As Long
+        For i = 1 To Len(k1)
+            h = (h * 31 + (AscW(Mid$(k1, i, 1)) And &HFFFF&)) Mod 67108859
+        Next
+        Return h
+    End Function
+    [CompileIf(VarType(Of T) = vbLong Or VarType(Of T) = vbInteger Or VarType(Of T) = vbByte Or VarType(Of T) = vbBoolean)]
+    Private Function DefaultHash(ByRef k1 As T) As Long
+        Return CLng(k1)
+    End Function
+    [CompileIf(IsObject(Of T))]
+    Private Function DefaultHash(ByRef k1 As T) As Long
+        If k1 Is Nothing Then Return 0
+        ' Assignment to stdole.IUnknown alone can preserve the incoming interface
+        ' pointer. Query IID_IUnknown explicitly to match the identity used by Is.
+        Dim iid(0 To 15) As Byte
+        iid(8) = &HC0
+        iid(15) = &H46
+        Dim identity As stdole.IUnknown
+        Set identity = vbaCastObj(k1, VarPtr(iid(0)))
+        If identity Is Nothing Then Err.Raise 430, "Generics.Set", "Cannot obtain COM identity."
+        ' Fold high address bits and mix past allocator alignment before masking.
+        Dim bits As LongPtr = ObjPtr(identity)
+#If Win64 Then
+        bits = bits Xor (bits >> 32)
+#End If
+        bits = bits Xor (bits >> 17)
+        bits = bits Xor (bits >> 11)
+        bits = bits Xor (bits >> 5)
+        Return CLng(bits And &H7FFFFFFF)
+    End Function
+
+    [CompileIf(Not IsObject(Of T) And VarType(Of T) <> vbString And VarType(Of T) <> vbLong And VarType(Of T) <> vbInteger And VarType(Of T) <> vbByte And VarType(Of T) <> vbBoolean)]
+    Private Function DefaultHash(ByRef k1 As T) As Long
+        ' Conservative fallback for non-integral numbers and dates.
+        Return 0
+    End Function
+
+    Private Function Locate(ByRef needle As T, ByRef h As Long) As Long
+        Dim i As Long
+        If rule Is Nothing Then
+            h = DefaultHash(needle)
+            If used = 0 Then Return 0
+            i = heads(h And (capacity - 1))
+            Do While i <> 0
+                If hashes(i) = h Then
+                    If Same(storedKeys(i), needle) Then Return i
+                End If
+                i = links(i)
+            Loop
+        Else
+            Dim previous As Boolean = inRule
+            On Error GoTo Failed
+            inRule = True
+            h = rule.Hash(needle)
+            If used > 0 Then i = heads(h And (capacity - 1))
+            Do While i <> 0
+                If hashes(i) = h Then
+                    If rule.Equal(storedKeys(i), needle) Then Exit Do
+                End If
+                i = links(i)
+            Loop
+            inRule = previous
+        End If
+        Return i
+Failed:
+        inRule = previous
+        Err.Raise Err.Number, Err.Source, Err.Description
+    End Function
+
+    Private Sub LinkEntry(ByVal i As Long)
+        Dim bucket As Long = hashes(i) And (capacity - 1)
+        links(i) = heads(bucket)
+        heads(bucket) = i
+    End Sub
+
+    Private Sub Reindex()
+        ReDim heads(0 To capacity - 1)
+        Dim i As Long
+        For i = 1 To used
+            LinkEntry i
+        Next
+    End Sub
+    ' END shared key routines
+End Class

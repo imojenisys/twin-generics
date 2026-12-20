@@ -106,6 +106,7 @@ Module MainModule
         TestLists
         TestDictionaries
         TestOrder
+        TestSets
         Print #1, "PASS"
         Close #1
         Exit Sub

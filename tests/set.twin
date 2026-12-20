@@ -1,0 +1,90 @@
+Module SetTests
+    Public Sub TestSets()
+        Dim a As New Set(Of String), b As New Set(Of String)
+        Dim result As Set(Of String), view() As String, word As String, seen As String
+        If Not a.IsSubsetOf(b) Or Not a.IsSupersetOf(b) Or a.Overlaps(b) Then Err.Raise 901
+        If Not a.Add("A") Or a.Add("A") Then Err.Raise 902
+        a.Add "B"
+        b.Add "B"
+        b.Add "C"
+        If Not a.Overlaps(b) Or a.IsSubsetOf(b) Or a.IsSupersetOf(b) Then Err.Raise 903
+        Set result = a.Union(b)
+        If result.Count <> 3 Or Not a.IsSubsetOf(result) Or Not result.IsSupersetOf(b) Then Err.Raise 904
+        view = result.Items()
+        If LBound(view) <> 0 Or UBound(view) <> 2 Or view(0) <> "A" Or view(2) <> "C" Then Err.Raise 905
+        For Each word In result
+            seen = seen & word
+            result.Clear
+        Next
+        If seen <> "ABC" Or a.Count <> 2 Or b.Count <> 2 Then Err.Raise 906
+        Set result = a.Intersect(b)
+        If result.Count <> 1 Or Not result.Contains("B") Then Err.Raise 907
+        Set result = a.Difference(b)
+        If result.Count <> 1 Or Not result.Contains("A") Then Err.Raise 908
+        Set result = a.SymmetricDifference(b)
+        If result.Count <> 2 Or result.Contains("B") Then Err.Raise 909
+        If Not result.Remove("C") Or result.Remove("C") Then Err.Raise 910
+        Set result = a.Difference(a)
+        If result.Count <> 0 Or result.Overlaps(a) Then Err.Raise 911
+        a.Clear
+        a.CompareMode = vbTextCompare
+        a.Add "Ada"
+        If a.Add("ADA") Then Err.Raise 912
+        On Error Resume Next
+        Set result = a.Union(b)
+        Dim failure As Long = Err.Number
+        On Error GoTo 0
+        If failure <> 5 Then Err.Raise 913
+        b.Clear
+        b.CompareMode = vbTextCompare
+        b.Add "ada"
+        Set result = a.Union(b)
+        If result.Count <> 1 Or Not result.Contains("ADA") Then Err.Raise 914
+        CheckRule
+        CheckObjects
+        If Alive <> 0 Then Err.Raise 915
+    End Sub
+
+    Private Sub CheckRule()
+        Dim rule As New CollisionRule
+        Dim a As Set(Of Long) = New Set(Of Long)(rule)
+        Dim b As Set(Of Long) = New Set(Of Long)(rule)
+        Dim otherRule As New CollisionRule
+        Dim c As Set(Of Long) = New Set(Of Long)(otherRule)
+        Dim result As Set(Of Long), i As Long
+        For i = 0 To 64
+            a.Add i
+            If i Mod 2 = 0 Then b.Add i
+        Next
+        If Not a.Remove(32&) Or a.Contains(32&) Then Err.Raise 920
+        Set result = a.Intersect(b)
+        If result.Count <> 32 Or Not result.Contains(0&) Or Not result.KeyRule Is rule Then Err.Raise 921
+        On Error Resume Next
+        Set result = a.Union(c)
+        Dim failure As Long = Err.Number
+        On Error GoTo 0
+        If failure <> 5 Then Err.Raise 922
+    End Sub
+
+    Private Sub CheckObjects()
+        Dim a As New Set(Of Entry), b As New Set(Of Entry)
+        Dim obj As Entry, missing As Entry
+        Set obj = New Entry
+        a.Add obj
+        b.Add obj
+        b.Add missing
+        Dim result As Set(Of Entry)
+        Set result = a.Union(b)
+        If result.Count <> 2 Or Not result.Contains(missing) Then Err.Raise 930
+        a.Clear
+        b.Clear
+        Set obj = Nothing
+        If Alive <> 1 Then Err.Raise 931
+        For Each obj In result
+            result.Clear
+            Exit For
+        Next
+        Set obj = Nothing
+        If Alive <> 0 Then Err.Raise 932
+    End Sub
+End Module
