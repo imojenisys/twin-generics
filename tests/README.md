@@ -1,10 +1,31 @@
 # Imported package tests
 
 Run python build.py --ide "C:\path\to\twinBASIC" from the repository root.
-The consumer, list, dictionary, order, set, sorted set, sorted dictionary and typed collection test modules run together against the exported twinPack.
-ListDemo, DictionaryDemo, HashDemo, OrderDemo, SetDemo, SortedSetDemo, SortedDictionaryDemo and TypedCollectionDemo each check an example in isolation.
+The consumer, list, dictionary, order, set, sorted set, sorted dictionary, typed collection and hardening test modules run together against the exported twinPack.
+ListDemo, DictionaryDemo, HashDemo, OrderDemo, SetDemo, SortedSetDemo, SortedDictionaryDemo, TypedCollectionDemo and ObjectDemo each check an example in isolation.
 The identity tests cover two interfaces on the same object and use the Windows Scripting.Dictionary COM component for late-bound keys.
 Use --output to keep builds from different compilers in separate directories.
+
+## Cross-collection checks for 1.7
+
+The hardening module uses Entry's throwing default property and Account's two
+COM interfaces to check object identity and release. It exercises all tuple
+arities, inactive constructor arguments, stored Nothing and errors from
+wrong-side access. ObjectDemo runs separately so unrelated concrete type
+declarations cannot mask resolution problems.
+
+| Family | Contract checked |
+| --- | --- |
+| Maybe and Result | A missed Try call preserves its destination. Direct access raises the documented error for the inactive side. |
+| List and TypedCollection | One-based positions, zero-based populated Items. TypedCollection keeps native key behaviour. |
+| Dictionary and SortedDictionary | Exists and TryGet by key, duplicate error 457, missing error 32811, RemoveAll and pair snapshots. |
+| Set and SortedSet | Boolean Add and Remove, Contains, Clear and independent algebra results. |
+| Stack and Queue | Removal-order snapshots, unchanged destinations on misses and error 9 for empty direct access. |
+
+A missing object sort order raises 5 for a multi-item list or sorted set
+snapshot. The recovery tests immediately clear storage to detect a stale
+ByRef array lock. Additional cases cover failed comparison callbacks,
+Date keys, Currency values, a Boolean stack and a Byte queue.
 
 ## TypedCollection migration checks
 

@@ -251,6 +251,9 @@ Failed:
     Public Sub Sort()
         CheckWritable
         If used < 2 Then Exit Sub
+        ' Reject a missing order before passing array elements ByRef to a
+        ' throwing comparison. Otherwise the compiler can leave slots locked.
+        If IsObject(Of T) And ordering Is Nothing Then Err.Raise 5, "Generics.List.Sort", "An object list needs a sort order."
         Dim indexes() As Long, scratch() As Long, i As Long
         ReDim indexes(0 To used - 1)
         ReDim scratch(0 To used - 1)

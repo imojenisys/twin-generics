@@ -1,0 +1,215 @@
+Module HardeningTests
+    Public Sub TestHardening()
+        CheckMaybeRefs
+        If Alive <> 0 Then Err.Raise 1300
+        CheckResultRefs
+        If Alive <> 0 Then Err.Raise 1310
+        CheckInterfaces
+        If Alive <> 0 Then Err.Raise 1320
+        CheckTuples
+        If Alive <> 0 Then Err.Raise 1330
+        CheckRecovery
+        CheckCombinations
+        If Alive <> 0 Then Err.Raise 1366
+    End Sub
+
+    ' Entry raises 598 if a value assignment invokes its default member.
+    Private Sub CheckMaybeRefs()
+        Dim src As Entry, dest As Entry
+        Set src = New Entry
+        src.Id = 42
+        Dim box As Maybe(Of Entry) = New Maybe(Of Entry)(True, src)
+        If Not box.HasValue Or Not box.Value Is src Then Err.Raise 1301
+        Set src = Nothing
+        If Alive <> 1 Then Err.Raise 1302
+        If Not box.TryGet(dest) Or dest.Id <> 42 Then Err.Raise 1303
+        Set box = New Maybe(Of Entry)(False, Nothing)
+        If box.HasValue Or box.TryGet(dest) Then Err.Raise 1304
+        If dest.Id <> 42 Or Alive <> 1 Then Err.Raise 1305
+        On Error Resume Next
+        Set src = box.Value
+        Dim failureCode As Long = Err.Number
+        On Error GoTo 0
+        If failureCode <> MissingValue Then Err.Raise 1306
+        Set box = New Maybe(Of Entry)(True, src)
+        If Not box.HasValue Or Not box.Value Is Nothing Then Err.Raise 1307
+        If Not box.TryGet(dest) Or Not dest Is Nothing Then Err.Raise 1308
+        If Alive <> 0 Then Err.Raise 1309
+    End Sub
+
+    Private Sub CheckResultRefs()
+        Dim src As Entry, dest As Entry, other As Entry
+        Set src = New Entry
+        Set other = New Entry
+        Dim good As Result(Of Entry, Entry) = New Result(Of Entry, Entry)(True, src, Nothing)
+        Dim bad As Result(Of Entry, Entry) = New Result(Of Entry, Entry)(False, Nothing, other)
+        If Not good.IsSuccess Or bad.IsSuccess Then Err.Raise 1311
+        If Not good.Value Is src Or Not bad.ErrorValue Is other Then Err.Raise 1312
+        Set src = Nothing
+        Set other = Nothing
+        If Alive <> 2 Then Err.Raise 1313
+        If Not good.TryGetValue(dest) Or Not dest Is good.Value Then Err.Raise 1314
+        If good.TryGetError(dest) Or Not dest Is good.Value Then Err.Raise 1315
+        If Not bad.TryGetError(dest) Or Not dest Is bad.ErrorValue Then Err.Raise 1316
+        If bad.TryGetValue(dest) Or Not dest Is bad.ErrorValue Then Err.Raise 1317
+        On Error Resume Next
+        Set src = good.ErrorValue
+        Dim e1 As Long = Err.Number
+        Err.Clear
+        Set src = bad.Value
+        Dim e2 As Long = Err.Number
+        On Error GoTo 0
+        If e1 <> SuccessfulResult Or e2 <> FailedResult Then Err.Raise 1318
+        Set good = New Result(Of Entry, Entry)(True, src, Nothing)
+        Set bad = New Result(Of Entry, Entry)(False, Nothing, other)
+        If Alive <> 1 Then Err.Raise 1319
+        If Not good.TryGetValue(dest) Or Not dest Is Nothing Then Err.Raise 1340
+        If Not bad.TryGetError(dest) Or Not dest Is Nothing Then Err.Raise 1341
+        If Alive <> 0 Then Err.Raise 1342
+        ' The public constructors must ignore references in inactive fields.
+        Set src = New Entry
+        Dim absent As Maybe(Of Entry) = New Maybe(Of Entry)(False, src)
+        Set good = New Result(Of Entry, Entry)(True, Nothing, src)
+        Set bad = New Result(Of Entry, Entry)(False, src, Nothing)
+        Set src = Nothing
+        If Alive <> 0 Then Err.Raise 1343
+    End Sub
+
+    Private Sub CheckInterfaces()
+        Dim owner As Account, customer As ICustomer, supplier As ISupplier
+        Set owner = New Account
+        Set customer = owner
+        Set supplier = owner
+        Dim box As Maybe(Of ICustomer) = New Maybe(Of ICustomer)(True, customer)
+        Dim good As Result(Of ICustomer, String) = New Result(Of ICustomer, String)(True, customer, "")
+        Dim bad As Result(Of Long, ISupplier) = New Result(Of Long, ISupplier)(False, 0&, supplier)
+        Set owner = Nothing
+        Set customer = Nothing
+        Set supplier = Nothing
+        If Alive <> 1 Then Err.Raise 1321
+        If Not good.TryGetValue(customer) Or Not customer Is box.Value Then Err.Raise 1322
+        If Not bad.TryGetError(supplier) Or Not supplier Is bad.ErrorValue Then Err.Raise 1323
+        Set box = New Maybe(Of ICustomer)(False, Nothing)
+        Set good = New Result(Of ICustomer, String)(False, Nothing, "gone")
+        Set bad = New Result(Of Long, ISupplier)(True, 0&, Nothing)
+        If good.ErrorValue <> "gone" Or bad.Value <> 0 Then Err.Raise 1324
+        If good.TryGetValue(customer) Or bad.TryGetError(supplier) Then Err.Raise 1325
+        If customer Is Nothing Or supplier Is Nothing Then Err.Raise 1326
+        Set customer = Nothing
+        Set supplier = Nothing
+        If Alive <> 0 Then Err.Raise 1327
+    End Sub
+
+    Private Sub CheckTuples()
+        Dim a As Entry, b As Entry
+        Set a = New Entry
+        Set b = New Entry
+        Dim t1 As TupleOf1(Of Entry) = New TupleOf1(Of Entry)(b)
+        If Not t1.Item1 Is b Then Err.Raise 1371
+        Set t1 = Nothing
+        Dim t3 As TupleOf3(Of Entry, Entry, Entry) = New TupleOf3(Of Entry, Entry, Entry)(b, b, b)
+        If Not t3.Item3 Is b Then Err.Raise 1373
+        Set t3 = Nothing
+        Dim t4 As TupleOf4(Of Entry, Entry, Entry, Entry) = New TupleOf4(Of Entry, Entry, Entry, Entry)(b, b, b, b)
+        If Not t4.Item4 Is b Then Err.Raise 1374
+        Set t4 = Nothing
+        Dim t5 As TupleOf5(Of Entry, Entry, Entry, Entry, Entry) = New TupleOf5(Of Entry, Entry, Entry, Entry, Entry)(b, b, b, b, b)
+        If Not t5.Item5 Is b Then Err.Raise 1375
+        Set t5 = Nothing
+        Dim t6 As TupleOf6(Of Entry, Entry, Entry, Entry, Entry, Entry) = New TupleOf6(Of Entry, Entry, Entry, Entry, Entry, Entry)(b, b, b, b, b, b)
+        If Not t6.Item6 Is b Then Err.Raise 1376
+        Set t6 = Nothing
+        Dim pair As TupleOf2(Of Entry, Long) = New TupleOf2(Of Entry, Long)(a, 9&)
+        If Not pair.Item1 Is a Or pair.Item2 <> 9 Then Err.Raise 1331
+        Dim allRefs As TupleOf7(Of Entry, Entry, Entry, Entry, Entry, Entry, Entry) = New TupleOf7(Of Entry, Entry, Entry, Entry, Entry, Entry, Entry)(a, b, Nothing, a, b, Nothing, a)
+        If Not allRefs.Item1 Is a Or Not allRefs.Item2 Is b Or Not allRefs.Item3 Is Nothing Then Err.Raise 1332
+        If Not allRefs.Item4 Is a Or Not allRefs.Item5 Is b Or Not allRefs.Item6 Is Nothing Or Not allRefs.Item7 Is a Then Err.Raise 1333
+        Set a = Nothing
+        Set b = Nothing
+        Set allRefs = Nothing
+        If Alive <> 1 Then Err.Raise 1334
+        Set pair = Nothing
+        If Alive <> 0 Then Err.Raise 1335
+    End Sub
+
+    Private Sub CheckRecovery()
+        Dim refs As New List(Of Entry), members As New Set(Of Entry)
+        Dim a As Entry, b As Entry, view() As Entry
+        Set a = New Entry
+        Set b = New Entry
+        refs.Add a
+        refs.Add b
+        members.Add a
+        members.Add b
+        Set a = Nothing
+        Set b = Nothing
+        On Error Resume Next
+        refs.Sort
+        Dim listError As Long = Err.Number
+        Err.Clear
+        view = members.SortedItems()
+        Dim setError As Long = Err.Number
+        On Error GoTo 0
+        If listError <> 5 Or setError <> 5 Then Err.Raise 1350
+        refs.Clear
+        members.Clear
+        If Alive <> 0 Then Err.Raise 1351
+        Dim equality As New DigitRule
+        Dim numbers As List(Of Long) = New List(Of Long)(equality, equality)
+        numbers.Add 21&
+        numbers.Add 12&
+        Set equality.Target = numbers
+        On Error Resume Next
+        Dim pos As Long = numbers.Find(21&)
+        Dim equalityError As Long = Err.Number
+        On Error GoTo 0
+        Set equality.Target = Nothing
+        If equalityError <> 5 Then Err.Raise 1355
+        numbers.Clear
+        Dim rule As New CollisionRule
+        Dim lookup As Dictionary(Of Long, Entry) = New Dictionary(Of Long, Entry)(rule)
+        Dim keys As Set(Of Long) = New Set(Of Long)(rule)
+        lookup.Add 1&, New Entry
+        keys.Add 1&
+        rule.Fail = True
+        On Error Resume Next
+        Dim found As Boolean
+        found = lookup.TryGet(1&, a)
+        Dim lookupError As Long = Err.Number
+        Err.Clear
+        found = keys.Contains(1&)
+        Dim keyError As Long = Err.Number
+        On Error GoTo 0
+        If lookupError <> 614 Or keyError <> 614 Then Err.Raise 1352
+        rule.Fail = False
+        If Not lookup.Exists(1&) Or Not keys.Contains(1&) Then Err.Raise 1353
+        lookup.RemoveAll
+        keys.Clear
+        If Alive <> 0 Then Err.Raise 1354
+    End Sub
+
+    Private Sub CheckCombinations()
+        Dim rates As New Dictionary(Of Date, Currency)
+        Dim sorted As New SortedDictionary(Of Date, Currency)
+        Dim days As New Set(Of Date), ordered As New SortedSet(Of Date)
+        Dim day As Date = #1/2/2020#
+        Dim price As Currency = 12.25@
+        rates.Add day, price
+        sorted.Add day, price
+        days.Add day
+        ordered.Add day
+        If Not days.Contains(day) Or Not ordered.Contains(day) Then Err.Raise 1360
+        Dim amount As Currency = 1@
+        If rates.TryGet(CDate(0), amount) Or sorted.TryGet(CDate(0), amount) Or amount <> 1@ Then Err.Raise 1361
+        If Not rates.TryGet(day, amount) Or amount <> price Or sorted(day) <> price Then Err.Raise 1362
+        Dim flags As New Stack(Of Boolean), counts As New Queue(Of Byte)
+        Dim flag As Boolean = True, n As Byte = 99
+        If flags.TryPop(flag) Or counts.TryDequeue(n) Or Not flag Or n <> 99 Then Err.Raise 1363
+        flags.Push False
+        counts.Enqueue CByte(0)
+        If Not flags.TryPop(flag) Or flag Or Not counts.TryDequeue(n) Or n <> 0 Then Err.Raise 1364
+        Dim grouped As New TypedCollection(Of Currency)
+        grouped.Add price, "cost"
+        If Not grouped.TryGet("COST", amount) Or amount <> price Then Err.Raise 1365
+    End Sub
+End Module

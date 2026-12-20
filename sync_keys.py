@@ -35,6 +35,29 @@ def check_keys(write=False):
         routines = routines.replace('SortedSet', 'SortedDictionary').replace('object set', 'object key')
         mapping = replace_block(mapping, name, routines)
     save(target, mapping, write)
+    check_tuples(write)
+
+
+def check_tuples(write):
+    # Each item can independently be a reference. Keep CompileIf inside the
+    # declaring class because nested package helpers can lose their type.
+    path = SOURCES / 'Tuple.twin'
+    text = path.read_text()
+    for n in range(1, 8):
+        start = text.index(f'Public Class TupleOf{n}(')
+        end = text.index('End Class', start)
+        body = text[start:end]
+        helpers = []
+        for i in range(1, n + 1):
+            for test, put in [('', 'Set '), ('Not ', '')]:
+                helpers.append(f"""    [CompileIf({test}IsObject(Of T{i}))]
+    Private Sub Init{i}(ByRef src As T{i})
+        {put}_item{i} = src
+    End Sub
+""")
+        body = replace_block(body, 'tuple storage', '\n'.join(helpers))
+        text = text[:start] + body + text[end:]
+    save(path, text, write)
 
 
 def bounds(text, name):

@@ -1,23 +1,33 @@
 [COMCreatable(False)]
-[Description("An optional value. Use Some or None to construct it.")]
+[Description("An optional value. For object types use New Maybe(Of T)(hasItem, item).")]
 Public Class Maybe(Of T)
     Private present As Boolean
     Private payload As T
 
-    [Description("Use Some for a present value or None for an absent value.")]
-    Public Sub New(ByVal hasItem As Boolean, ByVal item As T)
-        present = hasItem
-        If present Then payload = item
+    [CompileIf(IsObject(Of T))]
+    Private Sub CopyValue(ByRef dest As T, ByRef src As T)
+        Set dest = src
     End Sub
 
-    [Description("True for a present value, including zero, False or an empty string.")]
+    [CompileIf(Not IsObject(Of T))]
+    Private Sub CopyValue(ByRef dest As T, ByRef src As T)
+        dest = src
+    End Sub
+
+    [Description("Store item when hasItem is True, including a Nothing reference.")]
+    Public Sub New(ByVal hasItem As Boolean, ByVal item As T)
+        present = hasItem
+        If present Then CopyValue payload, item
+    End Sub
+
+    [Description("True for a present value, including zero, False, an empty string or Nothing.")]
     Public Property Get HasValue() As Boolean
         Return present
     End Property
 
     [Description("Copy a present value to dest. Return False and leave dest unchanged when empty.")]
     Public Function TryGet(ByRef dest As T) As Boolean
-        If present Then dest = payload
+        If present Then CopyValue dest, payload
         Return present
     End Function
 
@@ -29,19 +39,39 @@ Public Class Maybe(Of T)
 End Class
 
 [COMCreatable(False)]
-[Description("A success value or a failure reason. Use Success or Failure to construct it.")]
+[Description("A success value or a failure reason. For object types use New Result(Of T, E)(success, item, problem).")]
 Public Class Result(Of T, E)
     Private ok As Boolean
     Private payload As T
     Private reason As E
 
-    [Description("Use Success for a value or Failure for a reason.")]
+    [CompileIf(IsObject(Of T))]
+    Private Sub CopyValue(ByRef dest As T, ByRef src As T)
+        Set dest = src
+    End Sub
+
+    [CompileIf(Not IsObject(Of T))]
+    Private Sub CopyValue(ByRef dest As T, ByRef src As T)
+        dest = src
+    End Sub
+
+    [CompileIf(IsObject(Of E))]
+    Private Sub CopyError(ByRef dest As E, ByRef src As E)
+        Set dest = src
+    End Sub
+
+    [CompileIf(Not IsObject(Of E))]
+    Private Sub CopyError(ByRef dest As E, ByRef src As E)
+        dest = src
+    End Sub
+
+    [Description("Store only item on success or only problem on failure.")]
     Public Sub New(ByVal success As Boolean, ByVal item As T, ByVal problem As E)
         ok = success
         If ok Then
-            payload = item
+            CopyValue payload, item
         Else
-            reason = problem
+            CopyError reason, problem
         End If
     End Sub
 
@@ -52,13 +82,13 @@ Public Class Result(Of T, E)
 
     [Description("Copy a successful value to dest. On failure return False without changing dest.")]
     Public Function TryGetValue(ByRef dest As T) As Boolean
-        If ok Then dest = payload
+        If ok Then CopyValue dest, payload
         Return ok
     End Function
 
     [Description("Copy a failure reason to dest. On success return False without changing dest.")]
     Public Function TryGetError(ByRef dest As E) As Boolean
-        If Not ok Then dest = reason
+        If Not ok Then CopyError dest, reason
         Return Not ok
     End Function
 
