@@ -12,9 +12,10 @@ The [changelog](Generics/CHANGELOG.md) records implemented features. Version num
 | 1.3 | Dictionary, KeyValuePair and IKeyRule | Merged |
 | 1.4 | Stack and Queue | Merged |
 | 1.5 | Set, SortedSet, stable sorted snapshots and set algebra | Merged |
-| 1.6 | SortedDictionary(Of K, V), consolidation, documentation and compatibility | First planned public update, 1.6.0.0 |
+| 1.6 | SortedDictionary(Of K, V) | Merged |
+| 1.7 | TypedCollection(Of T) with optional string keys, one-based positions and typed TryGet overloads, followed by release preparation | First planned public update, 1.7.0.0 |
 
-Stop adding collections after SortedDictionary for this release. Introduce List and Dictionary first, then the other collections, then safer programming with primitives. Keep comparison, hashing and performance in the advanced guides.
+Stop adding collections after TypedCollection for this release. Introduce List and Dictionary first, then the other collections, then safer programming with primitives. Keep comparison, hashing and performance in the advanced guides.
 
 ### Release preparation
 
