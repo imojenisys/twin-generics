@@ -1,0 +1,86 @@
+Module TextTests
+    Private Sub CheckPair(ByVal first As String, ByVal second As String)
+        Dim d As New Dictionary(Of String, Long), s As New Set(Of String)
+        d.CompareMode = vbTextCompare
+        s.CompareMode = vbTextCompare
+        Dim i As Long
+        For i = 1 To 24
+            d.Add CStr(i), i
+            s.Add CStr(i)
+        Next
+        Dim same As Boolean = (StrComp(first, second, vbTextCompare) = 0)
+        d.Add first, 99
+        s.Add first
+        If d.Exists(second) <> same Or s.Contains(second) <> same Then Err.Raise 1401
+        If s.Add(second) = same Then Err.Raise 1402
+        d.Item(second) = 100
+        If d.Count <> s.Count Then Err.Raise 1403
+        Dim names() As String
+        names = d.Keys()
+        If StrComp(names(24), first, vbBinaryCompare) <> 0 Then Err.Raise 1404
+        If same Then
+            If d.Item(first) <> 100 Then Err.Raise 1405
+            d.Key(first) = second
+            names = d.Keys()
+            If StrComp(names(24), second, vbBinaryCompare) <> 0 Then Err.Raise 1406
+        End If
+    End Sub
+
+    Public Sub TestTextIndex()
+        CheckPair ChrW$(&HE9), "e" & ChrW$(&H301)
+        CheckPair "ab", "a" & ChrW$(&HAD) & "b"
+        CheckPair "ab", "a" & ChrW$(0) & "b"
+        CheckPair "", ChrW$(&HAD)
+        CheckPair "ss", ChrW$(&HDF)
+        CheckPair "A", ChrW$(&HFF21&)
+        CheckPair ChrW$(&H3042), ChrW$(&H30A2)
+        CheckPair ChrW$(&H3C2), ChrW$(&H3C3)
+
+        Dim d As New Dictionary(Of String, Long), s As New Set(Of String)
+        d.CompareMode = vbTextCompare
+        s.CompareMode = vbTextCompare
+        Dim i As Long, k As String, names() As String, values() As String
+        For i = 1000 To 2023
+            d.Add "a" & CStr(i), i
+            s.Add "a" & CStr(3023 - i)
+        Next
+        On Error Resume Next
+        d.Key("A1000") = "A1001"
+        Dim failureCode As Long = Err.Number
+        On Error GoTo 0
+        If failureCode <> 457 Then Err.Raise 1407
+        For i = 1000 To 2023 Step 3
+            k = "A" & CStr(i)
+            d.Remove k
+            If Not s.Remove(k) Then Err.Raise 1408
+        Next
+        For i = 1001 To 2023 Step 3
+            d.Key("A" & CStr(i)) = "z" & CStr(i)
+        Next
+        names = d.Keys()
+        values = s.Items()
+        Dim j As Long
+        For i = 1000 To 2023
+            k = "A" & CStr(i)
+            If (i - 1000) Mod 3 = 0 Then
+                If s.Contains(k) Or d.Exists(k) Then Err.Raise 1409
+            Else
+                If Not s.Contains(k) Or values(s.Count - 1 - j) <> LCase$(k) Then Err.Raise 1410
+                If (i - 1000) Mod 3 = 1 Then k = "Z" & CStr(i)
+                If d.Item(k) <> i Or names(j) <> LCase$(k) Then Err.Raise 1411
+                j += 1
+            End If
+        Next
+        d.RemoveAll
+        s.Clear
+        d.Add "x", 1
+        s.Add "x"
+        d.Remove "X"
+        s.Remove "X"
+        d.CompareMode = vbBinaryCompare
+        s.CompareMode = vbBinaryCompare
+        d.Add "x", 2
+        s.Add "x"
+        If d.Exists("X") Or s.Contains("X") Then Err.Raise 1412
+    End Sub
+End Module

@@ -66,6 +66,7 @@ with tempfile.TemporaryDirectory(dir=OUT, ignore_cleanup_errors=True) as tmp:
     (consumer/'Sources/MapTests.twin').write_bytes((ROOT/'tests/map.twin').read_bytes())
     (consumer/'Sources/TypedTests.twin').write_bytes((ROOT/'tests/typed.twin').read_bytes())
     (consumer/'Sources/HardeningTests.twin').write_bytes((ROOT/'tests/hardening.twin').read_bytes())
+    (consumer/'Sources/TextTests.twin').write_bytes((ROOT/'tests/text.twin').read_bytes())
     test = work/'Consumer.twinproj'
     run(launcher, 'pack', consumer, test)
     run(launcher, 'compile', test, '--arch', 'win32', '--ide', ide/'twinBASIC.exe')
@@ -86,6 +87,7 @@ with tempfile.TemporaryDirectory(dir=OUT, ignore_cleanup_errors=True) as tmp:
     (consumer/'Sources/MapTests.twin').unlink()
     (consumer/'Sources/TypedTests.twin').unlink()
     (consumer/'Sources/HardeningTests.twin').unlink()
+    (consumer/'Sources/TextTests.twin').unlink()
     demos = []
     for name, expected in [('ObjectDemo', 'Ada | kept Ada | cleared | Ada | offline'),
                            ('TypedCollectionDemo', 'Jo Ada Sam | Ada Jo | Jo'),

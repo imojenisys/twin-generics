@@ -21,7 +21,7 @@ Stop adding collections after TypedCollection for this release. Introduce List a
 
 - Hardening covered object constructors for Maybe and Result, tuple references, failure recovery and additional concrete types. See [regression coverage](tests/README.md) and [compiler limitations](docs/Compiler-Limitations.md).
 - Verify upgrades from the original 1.0 package as part of release candidate testing.
-- Measure representative costs. Investigate the current linear default text-mode key lookup. Verify any replacement hash against vbTextCompare equality.
+- Measure representative costs. Verify the balanced text index against StrComp and compare its costs with the earlier linear lookup.
 - Put Big O time costs **in each public member's table row** in the package, repository and twinBASIC documentation. Define input sizes, distinguish average, amortised and worst cases, and include snapshot and callback costs. Check against the implementation and performance guide.
 - Refresh compiler limitations, examples and the docs fork. Keep compiler experiments separate from package tests. Verify imported packages and demos on Win32 and Win64.
 - Prepare version tags, downloadable examples and release notes. Publish to TWINSERV when agreed.

@@ -1,0 +1,128 @@
+' An internal AVL index over the dense insertion-order slots owned by the caller.
+' No string copies or external collation tables. Zero is the empty subtree.
+[COMCreatable(False)]
+Private Class TextIndex
+    Private smaller() As Long, larger() As Long, heights() As Long
+    Private root As Long
+    ' AVL height is below 46 for a Long-sized collection. Negative means left.
+    Private trail(0 To 47) As Long
+    Private depth As Long
+
+    Public Sub Grow(ByVal size As Long)
+        ReDim Preserve smaller(0 To size)
+        ReDim Preserve larger(0 To size)
+        ReDim Preserve heights(0 To size)
+    End Sub
+
+    Public Function Find(ByRef keys() As String, ByRef needle As String) As Long
+        Dim node As Long = root, direction As Long
+        depth = 0
+        Do While node <> 0
+            direction = StrComp(needle, keys(node), vbTextCompare)
+            If direction = 0 Then Return node
+            If direction < 0 Then
+                trail(depth) = -node
+                node = smaller(node)
+            Else
+                trail(depth) = node
+                node = larger(node)
+            End If
+            depth += 1
+        Loop
+        Return 0
+    End Function
+
+    ' Only called immediately after a miss. Growth preserves slot numbers.
+    Public Sub Attach(ByVal slot As Long)
+        smaller(slot) = 0
+        larger(slot) = 0
+        heights(slot) = 1
+        Dim parent As Long, child As Long = slot
+        Do While depth > 0
+            depth -= 1
+            parent = trail(depth)
+            If parent < 0 Then
+                parent = -parent
+                smaller(parent) = child
+            Else
+                larger(parent) = child
+            End If
+            child = Balanced(parent)
+        Loop
+        root = child
+    End Sub
+
+    ' Removal closes the gap in the dense arrays. A rename keeps its slot.
+    Private Sub Visit(ByVal node As Long, ByRef slots() As Long, ByRef pos As Long, ByVal skip As Long, ByVal compact As Boolean)
+        If node = 0 Then Exit Sub
+        Visit smaller(node), slots, pos, skip, compact
+        If node <> skip Then
+            slots(pos) = node
+            If compact And node > skip Then slots(pos) -= 1
+            pos += 1
+        End If
+        Visit larger(node), slots, pos, skip, compact
+    End Sub
+
+    Public Sub Exclude(ByVal slot As Long, ByVal count As Long, ByVal compact As Boolean)
+        Dim slots() As Long, pos As Long
+        If count = 1 Then
+            root = 0
+            Exit Sub
+        End If
+        ReDim slots(0 To count - 2)
+        Visit root, slots, pos, slot, compact
+        root = Rebuild(slots, 0, pos - 1)
+    End Sub
+
+    ' BEGIN shared rotations
+    Private Sub UpdateHeight(ByVal node As Long)
+        Dim h As Long = heights(smaller(node))
+        If heights(larger(node)) > h Then h = heights(larger(node))
+        heights(node) = h + 1
+    End Sub
+
+    Private Function RotateLeft(ByVal node As Long) As Long
+        Dim pivot As Long = larger(node)
+        larger(node) = smaller(pivot)
+        smaller(pivot) = node
+        UpdateHeight node
+        UpdateHeight pivot
+        Return pivot
+    End Function
+
+    Private Function RotateRight(ByVal node As Long) As Long
+        Dim pivot As Long = smaller(node)
+        smaller(node) = larger(pivot)
+        larger(pivot) = node
+        UpdateHeight node
+        UpdateHeight pivot
+        Return pivot
+    End Function
+
+    Private Function Balanced(ByVal node As Long) As Long
+        Dim a As Long = smaller(node), b As Long = larger(node)
+        If heights(a) > heights(b) + 1 Then
+            If heights(larger(a)) > heights(smaller(a)) Then smaller(node) = RotateLeft(a)
+            Return RotateRight(node)
+        ElseIf heights(b) > heights(a) + 1 Then
+            If heights(smaller(b)) > heights(larger(b)) Then larger(node) = RotateRight(b)
+            Return RotateLeft(node)
+        End If
+        UpdateHeight node
+        Return node
+    End Function
+    ' END shared rotations
+
+    ' BEGIN shared rebuild
+    Private Function Rebuild(ByRef slots() As Long, ByVal first As Long, ByVal last As Long) As Long
+        If first > last Then Return 0
+        Dim midIndex As Long = first + (last - first) \ 2
+        Dim node As Long = slots(midIndex)
+        smaller(node) = Rebuild(slots, first, midIndex - 1)
+        larger(node) = Rebuild(slots, midIndex + 1, last)
+        UpdateHeight node
+        Return node
+    End Function
+    ' END shared rebuild
+End Class

@@ -111,6 +111,7 @@ Module MainModule
         TestSortedDictionary
         TestTypedCollection
         TestHardening
+        TestTextIndex
         Print #1, "PASS"
         Close #1
         Exit Sub

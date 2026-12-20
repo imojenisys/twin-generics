@@ -82,7 +82,7 @@ If two separate objects with the same CustomerId should match, consider a Dictio
 
 **Keep the rule stable.** An object key based on CustomerId must keep that ID while stored. Remove the entry using the old ID before changing it, then add it again. Avoid relying on the current time, a changing locale or other mutable settings. A rule that always returns 0 fulfils the equality requirement, but every lookup may scan the entire dictionary.
 
-**Be careful with text comparison.** Hashing LCase$(key) alone does not establish compatibility with every locale-sensitive comparison. The 1.3 text mode conservatively uses one bucket and calls StrComp. The padded-code rule above deliberately uses binary comparison after removing trailing spaces.
+**Be careful with text comparison.** Hashing LCase$(key) alone does not establish compatibility with every locale-sensitive comparison. For example, composed and decomposed accents can compare equal even when the lowercased strings have different code units. From 1.7, Dictionary and Set use StrComp directly in a balanced tree for vbTextCompare. They still enumerate in insertion order. The padded-code rule above deliberately uses binary comparison after removing trailing spaces.
 
 ## Try it
 

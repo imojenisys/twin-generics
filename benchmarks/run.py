@@ -79,6 +79,7 @@ def setup(args, work):
         "version": [meta["project.version" + k] for k in ("Major", "Minor")],
         "compiler": str(args.ide),
         "architecture": args.bits,
+        "runtime_matrix": 2,
     }
     for path in [
         args.ide / "twinBASIC.exe",

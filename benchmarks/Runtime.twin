@@ -157,6 +157,22 @@ Module MainModule
                 total += dict(names(i))
             Next
             c = Stamp()
+        Case "text-set"
+            Dim members As Set(Of String)
+            a = Stamp()
+            Set members = New Set(Of String)
+            members.CompareMode = vbTextCompare
+            For i = 0 To n - 1
+                members.Add labels(i)
+            Next
+            b = Stamp()
+            For i = n - 1 To 0 Step -1
+                If members.Contains(names(i)) Then total += 1
+            Next
+            c = Stamp()
+            RecordTime "text-add", kind, n, a, b, members.Count, n
+            RecordTime "text-read", kind, n, b, c, total, n
+            Exit Sub
         Case "text-tree"
             Dim byText As TextOrder, tree As SortedDictionary(Of String, Long)
             a = Stamp()
@@ -294,6 +310,8 @@ Module MainModule
             End If
         Next
         If n <= 4096 Then
+            currentCase = "text-set"
+            KeysTest currentCase, n, vbTextCompare
             currentCase = "text-tree"
             KeysTest currentCase, n, vbTextCompare
         End If

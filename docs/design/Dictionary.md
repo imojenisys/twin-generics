@@ -12,9 +12,24 @@ The snapshot paths allocate pairs independently of the hash table.
 
 The initial collision probes forced negative constant hashes. The package
 tests cover growth, collisions, removal, errors from a custom rule, lookup
-of zero and Nothing, rename and snapshot lifetimes. A text-mode hash remains
-an optimisation opportunity. Test it against StrComp with vbTextCompare
-before replacing the single-chain implementation.
+of zero and Nothing, rename and snapshot lifetimes.
+
+## Text comparison in 1.7
+
+Dictionary and Set use the same private AVL index for vbTextCompare.
+StrComp decides both direction and equality. Case conversion can leave
+equivalent strings with different code units. A hash of those units could
+send a matching query to the wrong bucket.
+
+The tree stores slot numbers. The original arrays still determine the
+order of Keys, Items, Pairs and enumeration. A miss records the path for
+insertion. Growth preserves all slot numbers. Lookup and insertion take
+O(log n) comparisons, with O(n) copying on capacity growth. Removal and
+renaming to a distinct key rebuild the tree from an in-order traversal
+in O(n) time and temporary space. Equivalent renames keep the same node.
+The comparison locale must remain stable while keys are stored.
+
+Binary comparison and custom IKeyRule implementations retain hash buckets.
 
 ## Object key identity
 

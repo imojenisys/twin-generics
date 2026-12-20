@@ -6,7 +6,7 @@ from pathlib import Path
 from statistics import median
 
 
-def workloads():
+def workloads(matrix=2):
     for n in (4096, 16384):
         for tasks, kinds in [
             (
@@ -34,9 +34,13 @@ def workloads():
                 "text-tree",
             ):
                 yield task, kind, n
+            if matrix == 2:
+                yield task, "text-set", n
 
 
-def summarise(work: Path, bits):
+def summarise(work: Path, bits, matrix=2):
+    if matrix not in (1, 2):
+        raise ValueError(f"Unknown runtime matrix {matrix}")
     output = []
     for arch in bits:
         directory = work / ("win" + arch)
@@ -48,7 +52,9 @@ def summarise(work: Path, bits):
                 task, kind = row["task"], row["kind"]
                 n, trial, us = (int(row[k]) for k in ("n", "trial", "us"))
                 expected = n * (n - 1) // 2
-                if task in ("unique", "membership"):
+                if kind == "text-set":
+                    expected = n
+                elif task in ("unique", "membership"):
                     expected = n // 2
                 elif task in ("map-fill", "report", "end-to-end"):
                     expected += n
@@ -56,7 +62,7 @@ def summarise(work: Path, bits):
                 if int(row["check"]) != expected or us <= 0 or trial in samples[case]:
                     raise ValueError(f"Bad sample for {arch}: {row}")
                 samples[case][trial] = us
-        if set(samples) != set(workloads()):
+        if set(samples) != set(workloads(matrix)):
             raise ValueError(f"Unexpected workload matrix for {arch}")
         for case, trials in sorted(samples.items()):
             if set(trials) != set(range(1, 8)):
@@ -74,6 +80,5 @@ if __name__ == "__main__":
     import sys
 
     folder = Path(sys.argv[1])
-    summarise(
-        folder, json.loads((folder / "environment.json").read_text())["architecture"]
-    )
+    meta = json.loads((folder / "environment.json").read_text())
+    summarise(folder, meta["architecture"], meta.get("runtime_matrix", 1))
