@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory(dir=OUT, ignore_cleanup_errors=True) as tmp:
     run(launcher, 'export', pack, package)
     meta = json.loads((package/'Settings').read_text(encoding='utf-8-sig'))
     assert meta['project.id'] == '{1D8B86A6-14F3-4BC1-A333-511A46219D1F}'
-    assert (meta['project.versionMajor'], meta['project.versionMinor']) == (1, 6)
+    assert (meta['project.versionMajor'], meta['project.versionMinor']) == (1, 7)
     for source in (ROOT/'Generics/Sources').glob('*.twin'):
         exported = (package/'Sources'/source.name).read_text(encoding='utf-8-sig')
         for line in source.read_text(encoding='utf-8-sig').splitlines():
@@ -64,6 +64,7 @@ with tempfile.TemporaryDirectory(dir=OUT, ignore_cleanup_errors=True) as tmp:
     (consumer/'Sources/SetTests.twin').write_bytes((ROOT/'tests/set.twin').read_bytes())
     (consumer/'Sources/SortedTests.twin').write_bytes((ROOT/'tests/sorted.twin').read_bytes())
     (consumer/'Sources/MapTests.twin').write_bytes((ROOT/'tests/map.twin').read_bytes())
+    (consumer/'Sources/TypedTests.twin').write_bytes((ROOT/'tests/typed.twin').read_bytes())
     test = work/'Consumer.twinproj'
     run(launcher, 'pack', consumer, test)
     run(launcher, 'compile', test, '--arch', 'win32', '--ide', ide/'twinBASIC.exe')
@@ -82,8 +83,10 @@ with tempfile.TemporaryDirectory(dir=OUT, ignore_cleanup_errors=True) as tmp:
     (consumer/'Sources/SetTests.twin').unlink()
     (consumer/'Sources/SortedTests.twin').unlink()
     (consumer/'Sources/MapTests.twin').unlink()
+    (consumer/'Sources/TypedTests.twin').unlink()
     demos = []
-    for name, expected in [('SortedDictionaryDemo', 'Ada=30 Jo=10 Sam=20'),
+    for name, expected in [('TypedCollectionDemo', 'Jo Ada Sam | Ada Jo | Jo'),
+                           ('SortedDictionaryDemo', 'Ada=30 Jo=10 Sam=20'),
                            ('ListDemo', 'Ada,Alice,fig,pear,plum'),
                            ('DictionaryDemo', 'Alice=10 Bob=20'),
                            ('HashDemo', 'PASS padded keys and collisions'),

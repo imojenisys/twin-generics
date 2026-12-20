@@ -1,0 +1,25 @@
+Module MainModule
+    Public Sub Main()
+        Open "demo.txt" For Output As #1
+        On Error GoTo Failed
+        ' Keep the familiar Collection calls and specify the type of each value.
+        Dim names As New TypedCollection(Of String)
+        names.Add "Ada", Key:="A"
+        names.Add "Jo", Before:="A"
+        names.Add "Sam", Key:="S", After:=2
+        Dim name As String, output As String
+        For Each name In names
+            output = output & name & " "
+        Next
+        If names.TryGet("a", name) Then output = output & "| " & name
+        If names.TryGet(1, name) Then output = output & " " & name
+        If Not names.TryGet("missing", name) Then output = output & " | " & name
+        Debug.Print output
+        Print #1, output
+        Close #1
+        Exit Sub
+Failed:
+        Print #1, "ERROR", Err.Number, Err.Description
+        Close #1
+    End Sub
+End Module

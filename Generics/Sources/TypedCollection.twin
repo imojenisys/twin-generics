@@ -1,0 +1,149 @@
+[COMCreatable(False)]
+[Description("A collection of typed values with one-based positions and optional string keys. The name TypedCollection is temporary and may change in a future release.")]
+Public Class TypedCollection(Of T)
+    ' The native collection holds only Long slot numbers. It owns key matching,
+    ' ordering and selector errors. Values never pass through its Item member.
+    Private positions As New Collection
+    Private slots() As T
+    Private links() As Long
+    Private capacity As Long, spare As Long
+
+    [CompileIf(IsObject(Of T))]
+    Private Sub Store(ByRef dest As T, ByRef src As T)
+        Set dest = src
+    End Sub
+
+    [CompileIf(Not IsObject(Of T))]
+    Private Sub Store(ByRef dest As T, ByRef src As T)
+        dest = src
+    End Sub
+
+    [Description("Number of entries, including entries without keys.")]
+    Public Property Get Count() As Long
+        Return positions.Count
+    End Property
+
+    [Description("String key comparison. Defaults to vbTextCompare.")]
+    Public Property Get KeyCompareMode() As Long
+        Return positions.KeyCompareMode
+    End Property
+    Public Property Let KeyCompareMode(ByVal Value As Long)
+        positions.KeyCompareMode = Value
+    End Property
+
+    [Description("Estimated number of keyed entries for the native index.")]
+    Public Property Get KeyCountHint() As Long
+        Return positions.KeyCountHint
+    End Property
+    Public Property Let KeyCountHint(ByVal Value As Long)
+        positions.KeyCountHint = Value
+    End Property
+
+    [Description("Insert a typed value. Supply at most one of Before and After, by position or key.")]
+    Public Sub Add(ByVal Item As T, Optional ByVal Key As String = vbNullString, Optional ByVal Before As Variant, Optional ByVal After As Variant)
+        Dim slot As Long = spare
+        If slot = 0 Then
+            slot = positions.Count + 1
+            If slot > capacity Then
+                Dim size As Long
+                If capacity = 0 Then size = 8 Else size = capacity * 2
+                ReDim Preserve slots(1 To size)
+                ReDim Preserve links(1 To size)
+                capacity = size
+            End If
+        End If
+        ' Do not consume a free slot until the index accepts the insertion.
+        If StrPtr(Key) = 0 Then
+            positions.Add slot, , Before, After
+        Else
+            positions.Add slot, Key, Before, After
+        End If
+        If spare <> 0 Then spare = links(slot)
+        Store slots(slot), Item
+    End Sub
+
+    [DefaultMember]
+    [Description("Read by one-based position or string key. A numeric string is a key.")]
+    Public Property Get Item(ByVal Index As Variant) As T
+        Dim slot As Long = positions.Item(Index)
+        Return slots(slot)
+    End Property
+
+    [Description("Test whether a string key is present.")]
+    Public Function Exists(ByVal Key As String) As Boolean
+        Return positions.Exists(Key)
+    End Function
+
+    [Description("Read by position. Leave dest unchanged when the position is absent.")]
+    Public Function TryGet(ByVal Index As Long, ByRef dest As T) As Boolean
+        If Index < 1 Or Index > positions.Count Then Return False
+        Dim slot As Long = positions.Item(Index)
+        Store dest, slots(slot)
+        Return True
+    End Function
+
+    [Description("Read by key. Leave dest unchanged when the key is absent.")]
+    Public Function TryGet(ByVal Index As String, ByRef dest As T) As Boolean
+        If Not positions.Exists(Index) Then Return False
+        Dim slot As Long = positions.Item(Index)
+        Store dest, slots(slot)
+        Return True
+    End Function
+
+    Private Sub ReleaseSlot(ByVal slot As Long)
+        Dim vacant As T
+        Store slots(slot), vacant
+        links(slot) = spare
+        spare = slot
+    End Sub
+
+    [Description("Remove the value at a one-based position.")]
+    Public Sub Remove(ByVal Index As Long)
+        If positions.Count = 0 Then Err.Raise 5
+        Dim slot As Long = positions.Item(Index)
+        positions.Remove Index
+        ReleaseSlot slot
+    End Sub
+
+    [Description("Remove the value with this string key.")]
+    Public Sub Remove(ByVal Index As String)
+        Dim slot As Long = positions.Item(Index)
+        positions.Remove Index
+        ReleaseSlot slot
+    End Sub
+
+    [Description("Remove keyed and unkeyed entries and release their storage.")]
+    Public Sub Clear()
+        positions.Clear
+        spare = 0
+        capacity = 0
+        Erase slots, links
+    End Sub
+
+    [Description("Return the native key snapshot, omitting unkeyed entries.")]
+    Public Function Keys() As String()
+        Return positions.Keys()
+    End Function
+
+    [Description("Return a zero-based typed snapshot in collection order.")]
+    Public Function Items() As T()
+        Dim view() As T, slot As Long, i As Long
+        If positions.Count > 0 Then
+            ReDim view(0 To positions.Count - 1)
+            For Each slot In positions
+                Store view(i), slots(slot)
+                i += 1
+            Next
+        End If
+        Return view
+    End Function
+
+    [Enumerator, Hidden]
+    Public Function _NewEnum() As stdole.IUnknown
+        Dim view As New Collection, slot As Long
+        For Each slot In positions
+            view.Add slots(slot)
+        Next
+        Return view.[_NewEnum]
+    End Function
+End Class

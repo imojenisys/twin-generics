@@ -1,10 +1,36 @@
 # Imported package tests
 
 Run python build.py --ide "C:\path\to\twinBASIC" from the repository root.
-The consumer, list, dictionary, order, set, sorted set and sorted dictionary test modules run together against the exported twinPack.
-ListDemo, DictionaryDemo, HashDemo, OrderDemo, SetDemo, SortedSetDemo and SortedDictionaryDemo each check an example in isolation.
+The consumer, list, dictionary, order, set, sorted set, sorted dictionary and typed collection test modules run together against the exported twinPack.
+ListDemo, DictionaryDemo, HashDemo, OrderDemo, SetDemo, SortedSetDemo, SortedDictionaryDemo and TypedCollectionDemo each check an example in isolation.
 The identity tests cover two interfaces on the same object and use the Windows Scripting.Dictionary COM component for late-bound keys.
 Use --output to keep builds from different compilers in separate directories.
+
+## TypedCollection migration checks
+
+The imported consumer compares TypedCollection with native Collection for mixed
+keys, insertion, key snapshots, removal and errors. It also exercises free slot
+reuse, a failed insertion after removal, object lifetimes, snapshot enumeration
+and the difference between a missing entry and a stored Nothing.
+
+For a negative compile check, replace MainModule in a copy of
+TypedCollectionDemo.twinproj with the following code. On Betas 1046 and 1063
+the Add call must fail with TB5001 on Win32 and Win64. This example is kept
+out of the runnable demo so a successful build always produces a usable project.
+
+~~~vb
+[COMCreatable(False)]
+Public Class Customer
+    Public Id As Long
+End Class
+
+Module MainModule
+    Public Sub Main()
+        Dim customers As New TypedCollection(Of Customer)
+        customers.Add "not an object"
+    End Sub
+End Module
+~~~
 
 # Generic compiler probes
 

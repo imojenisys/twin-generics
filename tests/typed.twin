@@ -1,0 +1,178 @@
+Module TypedTests
+    Public Sub TestTypedCollection()
+        CheckNativeOrder
+        CheckFailures
+        CheckReuse
+        CheckReferences
+        If Alive <> 0 Then Err.Raise 1200
+    End Sub
+
+    Private Sub CheckNativeOrder()
+        Dim native As New Collection
+        Dim typed As New TypedCollection(Of String)
+        native.KeyCountHint = 32
+        typed.KeyCountHint = 32
+        If native.KeyCountHint <> typed.KeyCountHint Then Err.Raise 1201
+        If typed.KeyCompareMode <> native.KeyCompareMode Or typed.KeyCompareMode <> vbTextCompare Then Err.Raise 1202
+        native.Add "two", "1"
+        typed.Add "two", "1"
+        native.Add "one", Before:="1"
+        typed.Add "one", Before:="1"
+        native.Add "four", "D", After:=2
+        typed.Add "four", "D", After:=2
+        native.Add "three", "C", Before:=3
+        typed.Add "three", "C", Before:=3
+        native.Add "extra", After:="c"
+        typed.Add "extra", After:="c"
+        native.Add "head", After:=0
+        typed.Add "head", After:=0
+        native.Add "tail", Before:=native.Count + 1
+        typed.Add "tail", Before:=typed.Count + 1
+        If native.Count <> typed.Count Or typed.Count <> 7 Then Err.Raise 1203
+        If typed(1) <> "head" Or typed("1") <> "two" Then Err.Raise 1204
+        If Not typed.Exists("d") Or typed.Exists("head") Then Err.Raise 1205
+        Dim dest As String = "old"
+        If Not typed.TryGet(1, dest) Or dest <> "head" Then Err.Raise 1206
+        If Not typed.TryGet("1", dest) Or dest <> "two" Then Err.Raise 1207
+        If typed.TryGet("missing", dest) Or typed.TryGet(0, dest) Or typed.TryGet(8, dest) Then Err.Raise 1208
+        If dest <> "two" Then Err.Raise 1209
+        Dim actual() As String, expected() As String, i As Long
+        actual = typed.Keys()
+        expected = native.Keys()
+        If LBound(actual) <> LBound(expected) Or UBound(actual) <> UBound(expected) Then Err.Raise 1210
+        For i = LBound(actual) To UBound(actual)
+            If actual(i) <> expected(i) Then Err.Raise 1211
+        Next
+        actual = typed.Items()
+        If LBound(actual) <> 0 Or UBound(actual) <> native.Count - 1 Then Err.Raise 1212
+        For i = 1 To native.Count
+            If actual(i - 1) <> native(i) Or typed.Item(i) <> native.Item(i) Then Err.Raise 1213
+        Next
+        typed.Remove "1"
+        native.Remove "1"
+        typed.Remove 1
+        native.Remove 1
+        If typed.Exists("1") Or actual(0) <> "head" Then Err.Raise 1214
+        Dim word As String
+        i = 0
+        For Each word In typed
+            i += 1
+            If i = 1 Then typed.Clear
+            If word <> native(i) Then Err.Raise 1215
+        Next
+        If i <> native.Count Or typed.Count <> 0 Then Err.Raise 1216
+        typed.Add "plain"
+        typed.KeyCompareMode = vbBinaryCompare
+        typed.Add "upper", "A"
+        typed.Add "lower", "a"
+        If typed("A") <> "upper" Or typed("a") <> "lower" Then Err.Raise 1217
+        typed.Remove "a"
+        typed.Remove "A"
+        typed.KeyCompareMode = vbTextCompare
+        typed.Add "empty", ""
+        If Not typed.Exists("") Or typed("") <> "empty" Then Err.Raise 1218
+    End Sub
+
+    Private Sub CheckFailures()
+        Dim native As New Collection
+        Dim typed As New TypedCollection(Of Long)
+        Dim expected As Long, observed As Long, n As Long
+        On Error Resume Next
+        typed.Remove 1
+        observed = Err.Number
+        Err.Clear
+        native.Remove 1
+        expected = Err.Number
+        If observed <> expected Or expected <> 5 Then GoTo Bad
+        Err.Clear
+        typed.Add 1&, "A"
+        native.Add 1&, "A"
+        typed.Add 2&, "a"
+        observed = Err.Number
+        Err.Clear
+        native.Add 2&, "a"
+        expected = Err.Number
+        If observed <> expected Or expected <> 457 Then GoTo Bad
+        Err.Clear
+        typed.Add 3&, Before:=1, After:=1
+        If Err.Number <> 5 Then GoTo Bad
+        Err.Clear
+        typed.Add 4&, Before:="absent"
+        If Err.Number <> 5 Then GoTo Bad
+        Err.Clear
+        typed.Add 5&, After:=2
+        If Err.Number <> 9 Then GoTo Bad
+        Err.Clear
+        typed.KeyCompareMode = vbBinaryCompare
+        If Err.Number <> 5 Then GoTo Bad
+        Err.Clear
+        n = typed(2)
+        If Err.Number <> 9 Then GoTo Bad
+        Err.Clear
+        n = typed("gone")
+        If Err.Number <> 5 Then GoTo Bad
+        Err.Clear
+        typed.Remove "gone"
+        If Err.Number <> 5 Then GoTo Bad
+        On Error GoTo 0
+        If typed.Count <> 1 Or typed("a") <> 1 Then Err.Raise 1220
+        Exit Sub
+Bad:
+        On Error GoTo 0
+        Err.Raise 1221
+    End Sub
+
+    Private Sub CheckReuse()
+        Dim typed As New TypedCollection(Of Long), i As Long, n As Long
+        For i = 1 To 257
+            typed.Add i, CStr(i)
+        Next
+        For i = 1 To 257 Step 2
+            typed.Remove CStr(i)
+        Next
+        On Error Resume Next
+        typed.Add -1&, "2"
+        Dim failure As Long = Err.Number
+        On Error GoTo 0
+        If failure <> 457 Then Err.Raise 1230
+        For i = 1 To 257 Step 2
+            typed.Add i, CStr(i), Before:=i
+        Next
+        For i = 1 To 257
+            If typed(i) <> i Or typed(CStr(i)) <> i Then Err.Raise 1231
+        Next
+        typed.Clear
+        typed.Add 0&
+        If Not typed.TryGet(1, n) Or n <> 0 Then Err.Raise 1232
+    End Sub
+
+    Private Sub CheckReferences()
+        Dim typed As New TypedCollection(Of Entry)
+        Dim a As Entry, b As Entry, dest As Entry, snapshot() As Entry
+        Set a = New Entry
+        Set b = New Entry
+        typed.Add a, "first"
+        typed.Add Nothing, "empty"
+        typed.Add b
+        Set a = Nothing
+        Set b = Nothing
+        If Alive <> 2 Then Err.Raise 1240
+        If Not typed.TryGet("first", dest) Then Err.Raise 1241
+        If typed.TryGet(4, dest) Or Not dest Is typed(1) Then Err.Raise 1242
+        If Not typed.TryGet("empty", dest) Or Not dest Is Nothing Then Err.Raise 1243
+        typed.Remove "first"
+        If Alive <> 1 Then Err.Raise 1244
+        snapshot = typed.Items()
+        If Not snapshot(0) Is Nothing Or Not snapshot(1) Is typed(2) Then Err.Raise 1245
+        Dim seen As Long
+        For Each dest In typed
+            seen += 1
+            If seen = 1 Then typed.Clear
+            If Not dest Is snapshot(seen - 1) Then Err.Raise 1246
+        Next
+        If seen <> 2 Then Err.Raise 1247
+        Set dest = Nothing
+        Erase snapshot
+        If Alive <> 0 Then Err.Raise 1248
+    End Sub
+End Module

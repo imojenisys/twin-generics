@@ -109,6 +109,7 @@ Module MainModule
         TestSets
         TestSortedSets
         TestSortedDictionary
+        TestTypedCollection
         Print #1, "PASS"
         Close #1
         Exit Sub

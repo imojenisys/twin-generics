@@ -1,6 +1,8 @@
 # Getting started
 
-For the 1.6 preview, use the local Generics.twinpack produced by [the build](../README.md#build-and-verify). The older TWINSERV 1.0 package contains only tuples. The preview uses the same project ID, so use one version in a project at a time.
+For the 1.7 preview, use the local Generics.twinpack produced by [the build](../README.md#build-and-verify). The older TWINSERV 1.0 package contains only tuples. The preview uses the same project ID, so use one version in a project at a time.
+
+Already using Collection? Open **out/TypedCollectionDemo.twinproj** and follow the [migration guide](Collections/TypedCollection.md). The [demo](../tests/TypedCollectionDemo.twin) mixes keyed and unkeyed entries. It prints `Jo Ada Sam | Ada Jo | Jo`. The last Jo shows that a missed TryGet leaves the destination unchanged.
 
 Open **out/ListDemo.twinproj** in twinBASIC to run a complete example with the package already embedded. The [demo source](../tests/ListDemo.twin) shows both ordinary sorting and ordering by string length. It writes `Ada,Alice,fig,pear,plum` to demo.txt in the working directory.
 
