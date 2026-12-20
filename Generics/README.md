@@ -244,7 +244,8 @@ Both operands must use the same comparison mode and the same rule instance
 or both use built-in comparison. Mismatches raise error 5. A missing set
 reference raises error 91. Results retain the comparison settings.
 
-Hash distribution affects lookup cost. Text mode and non-integral numeric
+Hash distribution affects lookup cost. Text mode uses a balanced tree for logarithmic lookup.
+Non-integral numeric
 or date keys use linear search by default. Removal rebuilds the index.
 
 ## Stack(Of T) and Queue(Of T)
@@ -384,8 +385,9 @@ identifier, use that identifier as the key or supply a custom rule.
 
 Binary strings, object references, Boolean, Byte, Integer and Long keys use hash buckets.
 With well-distributed hashes, lookup takes constant time on average apart
-from processing the key itself. Text comparison and other
-numeric or date keys use a single chain by default, so lookup is linear.
+from processing the key itself. Text mode uses a balanced tree with StrComp for
+logarithmic lookup. Keep the comparison locale stable while keys are stored.
+Other numeric or date keys use a single chain by default, so lookup is linear.
 A custom rule can supply a faster compatible hash. Removal and renaming
 rebuild the index in linear time. Snapshots use linear time and space.
 

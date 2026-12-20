@@ -83,8 +83,10 @@ identifier, use that identifier as the key or supply a custom rule.
 
 Binary strings, object references, Boolean, Byte, Integer and Long keys use hash buckets.
 With well-distributed hashes, lookup takes constant time on average apart
-from processing the key itself. Text comparison and other
-numeric or date keys use a single chain by default, so lookup is linear.
+from processing the key itself. In 1.7, vbTextCompare uses a balanced tree
+with O(log n) comparisons per lookup. Keep the comparison locale stable
+while keys are stored. Other numeric and date keys use a single chain
+by default, so lookup is linear.
 A custom rule can supply a faster compatible hash. Removal and renaming
 rebuild the index in linear time. Snapshots use linear time and space.
 

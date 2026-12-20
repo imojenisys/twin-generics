@@ -35,6 +35,11 @@ def check_keys(write=False):
         routines = routines.replace('SortedSet', 'SortedDictionary').replace('object set', 'object key')
         mapping = replace_block(mapping, name, routines)
     save(target, mapping, write)
+    index = SOURCES / 'TextIndex.twin'
+    rotations = block(updated, 'balance').split('    Private Function InsertAt(')[0].rstrip() + '\n'
+    updated_index = replace_block(index.read_text(), 'rotations', rotations)
+    updated_index = replace_block(updated_index, 'rebuild', block(mapping, 'rebuild'))
+    save(index, updated_index, write)
     check_tuples(write)
 
 

@@ -1,0 +1,348 @@
+[COMCreatable(False)]
+Public Class TextOrder
+    Implements ICompare(Of String)
+    Public Function Compare(ByVal a As String, ByVal b As String) As Long Implements ICompare(Of String).Compare
+        Return StrComp(a, b, vbTextCompare)
+    End Function
+End Class
+
+Module MainModule
+    Private Declare PtrSafe Function QueryPerformanceCounter Lib "kernel32" (ByRef ticks As Currency) As Long
+    Private Declare PtrSafe Function QueryPerformanceFrequency Lib "kernel32" (ByRef ticks As Currency) As Long
+    Private frequency As Currency
+    Private numbers() As Long, labels() As String, folded() As String
+    Private trial As Long, currentCase As String
+
+    Private Sub Prepare(ByVal n As Long)
+        ' An odd stride permutes every position for the power-of-two sizes below.
+        ReDim numbers(0 To n - 1)
+        ReDim labels(0 To n - 1)
+        ReDim folded(0 To n - 1)
+        Dim i As Long
+        For i = 0 To n - 1
+            numbers(i) = (i * 7919 + 37) Mod n
+            labels(i) = "acct-" & Right$("000000" & CStr(numbers(i)), 6)
+            folded(i) = UCase$(labels(i))
+        Next
+    End Sub
+
+    Private Function Stamp() As Currency
+        Dim ticks As Currency
+        If QueryPerformanceCounter(ticks) = 0 Then Err.Raise 501
+        Return ticks
+    End Function
+
+    Private Sub RecordTime(ByVal task As String, ByVal kind As String, ByVal n As Long, ByVal started As Currency, ByVal finished As Currency, ByVal actual As Long, ByVal expected As Long)
+        If actual <> expected Then Err.Raise 502, task & "/" & kind, CStr(actual) & " expected " & CStr(expected)
+        Dim us As Long = CLng(CDbl(finished - started) * 1000000# / CDbl(frequency))
+        If trial > 0 Then Print #1, CStr(trial) & "," & task & "," & kind & "," & CStr(n) & "," & CStr(us) & "," & CStr(actual)
+    End Sub
+
+    Private Sub Sequence(ByVal kind As String, ByVal n As Long)
+        Dim native As Collection, typed As TypedCollection(Of Long), values As List(Of Long)
+        Dim data() As Long, i As Long, total As Long
+        Dim a As Currency, b As Currency, c As Currency
+        Select Case kind
+        Case "array"
+            a = Stamp()
+            ReDim data(0 To n - 1)
+            For i = 0 To n - 1
+                data(i) = numbers(i)
+            Next
+            b = Stamp()
+            For i = 0 To n - 1
+                total += data(i)
+            Next
+            c = Stamp()
+        Case "growing-array"
+            Dim capacity As Long = 4
+            a = Stamp()
+            ReDim data(0 To capacity - 1)
+            For i = 0 To n - 1
+                If i = capacity Then
+                    capacity *= 2
+                    ReDim Preserve data(0 To capacity - 1)
+                End If
+                data(i) = numbers(i)
+            Next
+            b = Stamp()
+            For i = 0 To n - 1
+                total += data(i)
+            Next
+            c = Stamp()
+        Case "list"
+            a = Stamp()
+            Set values = New List(Of Long)
+            For i = 0 To n - 1
+                values.Add numbers(i)
+            Next
+            b = Stamp()
+            For i = 1 To n
+                total += values(i)
+            Next
+            c = Stamp()
+        Case "collection"
+            a = Stamp()
+            Set native = New Collection
+            For i = 0 To n - 1
+                native.Add numbers(i)
+            Next
+            b = Stamp()
+            For i = 1 To n
+                total += CLng(native(i))
+            Next
+            c = Stamp()
+        Case "typed"
+            a = Stamp()
+            Set typed = New TypedCollection(Of Long)
+            For i = 0 To n - 1
+                typed.Add numbers(i)
+            Next
+            b = Stamp()
+            For i = 1 To n
+                total += typed(i)
+            Next
+            c = Stamp()
+        End Select
+        RecordTime "fill", kind, n, a, b, total, n * (n - 1) \ 2
+        RecordTime "scan", kind, n, b, c, total, n * (n - 1) \ 2
+    End Sub
+
+    Private Sub KeysTest(ByVal kind As String, ByVal n As Long, ByVal mode As Long)
+        Dim native As Collection, typed As TypedCollection(Of Long)
+        Dim dict As Generics.Dictionary(Of String, Long), script As Scripting.Dictionary, late As Object
+        Dim i As Long, total As Long, names() As String, groupName As String
+        If mode = vbTextCompare Then
+            names = folded
+            groupName = "text"
+        Else
+            names = labels
+            groupName = "binary"
+        End If
+        Dim a As Currency, b As Currency, c As Currency
+        Select Case kind
+        Case "collection"
+            a = Stamp()
+            Set native = New Collection
+            native.KeyCompareMode = mode
+            For i = 0 To n - 1
+                native.Add numbers(i), labels(i)
+            Next
+            b = Stamp()
+            For i = n - 1 To 0 Step -1
+                total += CLng(native(names(i)))
+            Next
+            c = Stamp()
+        Case "typed"
+            a = Stamp()
+            Set typed = New TypedCollection(Of Long)
+            typed.KeyCompareMode = mode
+            For i = 0 To n - 1
+                typed.Add numbers(i), labels(i)
+            Next
+            b = Stamp()
+            For i = n - 1 To 0 Step -1
+                total += typed(names(i))
+            Next
+            c = Stamp()
+        Case "dictionary"
+            a = Stamp()
+            Set dict = New Generics.Dictionary(Of String, Long)
+            dict.CompareMode = mode
+            For i = 0 To n - 1
+                dict.Add labels(i), numbers(i)
+            Next
+            b = Stamp()
+            For i = n - 1 To 0 Step -1
+                total += dict(names(i))
+            Next
+            c = Stamp()
+        Case "text-set"
+            Dim members As Set(Of String)
+            a = Stamp()
+            Set members = New Set(Of String)
+            members.CompareMode = vbTextCompare
+            For i = 0 To n - 1
+                members.Add labels(i)
+            Next
+            b = Stamp()
+            For i = n - 1 To 0 Step -1
+                If members.Contains(names(i)) Then total += 1
+            Next
+            c = Stamp()
+            RecordTime "text-add", kind, n, a, b, members.Count, n
+            RecordTime "text-read", kind, n, b, c, total, n
+            Exit Sub
+        Case "text-tree"
+            Dim byText As TextOrder, tree As SortedDictionary(Of String, Long)
+            a = Stamp()
+            Set byText = New TextOrder
+            Set tree = New SortedDictionary(Of String, Long)(byText)
+            For i = 0 To n - 1
+                tree.Add labels(i), numbers(i)
+            Next
+            b = Stamp()
+            For i = n - 1 To 0 Step -1
+                total += tree(names(i))
+            Next
+            c = Stamp()
+        Case "scripting"
+            a = Stamp()
+            Set script = New Scripting.Dictionary
+            script.CompareMode = mode
+            For i = 0 To n - 1
+                script.Add labels(i), numbers(i)
+            Next
+            b = Stamp()
+            For i = n - 1 To 0 Step -1
+                total += CLng(script.Item(names(i)))
+            Next
+            c = Stamp()
+        Case "late"
+            a = Stamp()
+            Set late = CreateObject("Scripting.Dictionary")
+            late.CompareMode = mode
+            For i = 0 To n - 1
+                late.Add labels(i), numbers(i)
+            Next
+            b = Stamp()
+            For i = n - 1 To 0 Step -1
+                total += CLng(late.Item(names(i)))
+            Next
+            c = Stamp()
+        End Select
+        RecordTime groupName & "-add", kind, n, a, b, total, n * (n - 1) \ 2
+        RecordTime groupName & "-read", kind, n, b, c, total, n * (n - 1) \ 2
+    End Sub
+
+    Private Sub Membership(ByVal kind As String, ByVal n As Long)
+        Dim keys As Set(Of Long), script As Scripting.Dictionary, i As Long, hits As Long
+        Dim a As Currency, b As Currency, c As Currency
+        If kind = "set" Then
+            a = Stamp()
+            Set keys = New Set(Of Long)
+            For i = 0 To n - 1
+                keys.Add numbers(i)
+            Next
+            b = Stamp()
+            For i = 0 To n - 1
+                If keys.Contains(numbers(i) * 2) Then hits += 1
+            Next
+            c = Stamp()
+            If keys.Count <> n Then Err.Raise 503
+        Else
+            a = Stamp()
+            Set script = New Scripting.Dictionary
+            For i = 0 To n - 1
+                script.Add numbers(i), True
+            Next
+            b = Stamp()
+            For i = 0 To n - 1
+                If script.Exists(numbers(i) * 2) Then hits += 1
+            Next
+            c = Stamp()
+            If script.Count <> n Then Err.Raise 504
+        End If
+        RecordTime "unique", kind, n, a, b, hits, n \ 2
+        RecordTime "membership", kind, n, b, c, hits, n \ 2
+    End Sub
+
+    Private Sub OrderedReport(ByVal kind As String, ByVal n As Long)
+        Dim tree As SortedDictionary(Of Long, Long), dict As Generics.Dictionary(Of Long, Long)
+        Dim keys As List(Of Long), i As Long, total As Long, key As Long
+        Dim a As Currency, b As Currency, c As Currency
+        If kind = "tree" Then
+            a = Stamp()
+            Set tree = New SortedDictionary(Of Long, Long)
+            For i = 0 To n - 1
+                tree.Add numbers(i), numbers(i) + 1
+            Next
+            b = Stamp()
+            Dim pairs() As KeyValuePair(Of Long, Long)
+            pairs = tree.Pairs()
+            For i = 0 To n - 1
+                If pairs(i).Key <> i Then Err.Raise 505
+                total += pairs(i).Value
+            Next
+            c = Stamp()
+        Else
+            a = Stamp()
+            Set dict = New Generics.Dictionary(Of Long, Long)
+            For i = 0 To n - 1
+                dict.Add numbers(i), numbers(i) + 1
+            Next
+            b = Stamp()
+            Set keys = New List(Of Long)
+            Dim data() As Long
+            data = dict.Keys()
+            For i = 0 To n - 1
+                keys.Add data(i)
+            Next
+            keys.Sort
+            For i = 0 To n - 1
+                key = keys(i + 1)
+                If key <> i Then Err.Raise 506
+                total += dict(key)
+            Next
+            c = Stamp()
+        End If
+        RecordTime "map-fill", kind, n, a, b, total, n * (n + 1) \ 2
+        RecordTime "report", kind, n, b, c, total, n * (n + 1) \ 2
+        RecordTime "end-to-end", kind, n, a, c, total, n * (n + 1) \ 2
+    End Sub
+
+    Private Sub Measure(ByVal n As Long)
+        Prepare n
+        Dim i As Long, j As Long, seq As Variant, maps As Variant
+        seq = Array("array", "growing-array", "list", "collection", "typed")
+        maps = Array("collection", "typed", "dictionary", "scripting", "late")
+        For i = 0 To 4
+            j = (i + trial) Mod 5
+            If n >= 4096 Then
+                currentCase = seq(j)
+                Sequence currentCase, n
+                currentCase = maps(j)
+                KeysTest currentCase, n, vbBinaryCompare
+            End If
+            If n <= 4096 Then
+                currentCase = maps(j)
+                KeysTest currentCase, n, vbTextCompare
+            End If
+        Next
+        If n <= 4096 Then
+            currentCase = "text-set"
+            KeysTest currentCase, n, vbTextCompare
+            currentCase = "text-tree"
+            KeysTest currentCase, n, vbTextCompare
+        End If
+        If n < 4096 Then Exit Sub
+        For i = 0 To 1
+            j = (i + trial) Mod 2
+            If j = 0 Then currentCase = "set" Else currentCase = "scripting"
+            Membership currentCase, n
+            If j = 0 Then currentCase = "tree" Else currentCase = "sort"
+            OrderedReport currentCase, n
+        Next
+    End Sub
+
+    Public Sub Main()
+        Open "raw.csv" For Output As #1
+        On Error GoTo Failed
+        If QueryPerformanceFrequency(frequency) = 0 Then Err.Raise 500
+        Print #1, "trial,task,kind,n,us,check"
+        For trial = 0 To 7
+            Measure 256
+            Measure 1024
+            Measure 4096
+            Measure 16384
+        Next
+        Close #1
+        Open "done.txt" For Output As #1
+        Print #1, "OK"
+        Close #1
+        Exit Sub
+Failed:
+        Print #1, "ERROR", currentCase, Err.Number, Err.Source, Err.Description
+        Close #1
+    End Sub
+End Module

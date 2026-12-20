@@ -71,7 +71,9 @@ Both operands must use the same comparison mode and the same rule instance
 or both use built-in comparison. Mismatches raise error 5. A missing set
 reference raises error 91. Results retain the comparison settings.
 
-Hash distribution affects lookup cost. Text mode and non-integral numeric
-or date keys use linear search by default. Removal rebuilds the index.
+Hash distribution affects lookup cost. In 1.7, vbTextCompare uses a balanced tree
+with O(log n) comparisons per lookup. Keep the comparison locale stable
+while values are stored. Non-integral numeric and date values still use
+linear search by default. Removal rebuilds the index in O(n) time.
 
 See the [example](../../tests/SetDemo.twin) and [hashing guide](../Guides/Hashing.md).

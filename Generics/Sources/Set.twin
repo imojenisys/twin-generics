@@ -5,6 +5,7 @@ Public Class Set(Of T)
     Private hashes() As Long, heads() As Long, links() As Long
     Private used As Long, capacity As Long, mode As Long
     Private inRule As Boolean
+    Private textKeys As TextIndex
     Private rule As IKeyRule(Of T)
 
     [Description("Optionally supply a shared equality and hashing rule.")]
@@ -26,6 +27,10 @@ Public Class Set(Of T)
         CheckWritable
         If used <> 0 Or Not rule Is Nothing Or VarType(Of T) <> vbString Then Err.Raise 5
         If Value <> vbBinaryCompare And Value <> vbTextCompare Then Err.Raise 5
+        If mode <> Value Then
+            Set textKeys = Nothing
+            capacity = 0
+        End If
         mode = Value
     End Property
 
@@ -43,15 +48,17 @@ Public Class Set(Of T)
             Dim size As Long
             If capacity = 0 Then size = 8 Else size = capacity * 2
             ReDim Preserve storedKeys(1 To size)
-            ReDim Preserve hashes(1 To size)
-            ReDim Preserve links(1 To size)
             capacity = size
-            Reindex
+            GrowIndex size
         End If
         CopyKey storedKeys(used + 1), Item
         used += 1
-        hashes(used) = h
-        LinkEntry used
+        If mode = vbTextCompare Then
+            textKeys.Attach used
+        Else
+            hashes(used) = h
+            LinkEntry used
+        End If
         Return True
     End Function
 
@@ -67,14 +74,15 @@ Public Class Set(Of T)
         Dim h As Long, pos As Long, i As Long
         pos = Locate(Item, h)
         If pos = 0 Then Return False
+        If mode = vbTextCompare Then textKeys.Exclude pos, used, True
         For i = pos To used - 1
             CopyKey storedKeys(i), storedKeys(i + 1)
-            hashes(i) = hashes(i + 1)
+            If mode <> vbTextCompare Then hashes(i) = hashes(i + 1)
         Next
         Dim vacant As T
         CopyKey storedKeys(used), vacant
         used -= 1
-        Reindex
+        If mode <> vbTextCompare Then Reindex
         Return True
     End Function
 
@@ -83,6 +91,7 @@ Public Class Set(Of T)
         CheckWritable
         used = 0
         capacity = 0
+        Set textKeys = Nothing
         Erase storedKeys, heads, links, hashes
     End Sub
 
@@ -307,9 +316,20 @@ Failed:
     End Function
 
     [CompileIf(VarType(Of T) = vbString)]
+    Private Function LocateText(ByRef needle As T) As Long
+        If textKeys Is Nothing Then Set textKeys = New TextIndex
+        Return textKeys.Find(storedKeys, needle)
+    End Function
+
+    ' CompareMode rejects text mode for non-string keys. Keep this overload
+    ' so the shared lookup compiles without converting a generic key to String.
+    [CompileIf(VarType(Of T) <> vbString)]
+    Private Function LocateText(ByRef needle As T) As Long
+        Err.Raise 5
+    End Function
+
+    [CompileIf(VarType(Of T) = vbString)]
     Private Function DefaultHash(ByRef k1 As T) As Long
-        ' Locale-aware equality can equate strings with different code units.
-        If mode = vbTextCompare Then Return 0
         Dim i As Long, h As Long
         For i = 1 To Len(k1)
             h = (h * 31 + (AscW(Mid$(k1, i, 1)) And &HFFFF&)) Mod 67108859
@@ -351,6 +371,7 @@ Failed:
     Private Function Locate(ByRef needle As T, ByRef h As Long) As Long
         Dim i As Long
         If rule Is Nothing Then
+            If mode = vbTextCompare Then Return LocateText(needle)
             h = DefaultHash(needle)
             If used = 0 Then Return 0
             i = heads(h And (capacity - 1))
@@ -392,6 +413,16 @@ Failed:
         For i = 1 To used
             LinkEntry i
         Next
+    End Sub
+
+    Private Sub GrowIndex(ByVal size As Long)
+        If mode = vbTextCompare Then
+            textKeys.Grow size
+        Else
+            ReDim Preserve hashes(1 To size)
+            ReDim Preserve links(1 To size)
+            Reindex
+        End If
     End Sub
     ' END shared key routines
 End Class

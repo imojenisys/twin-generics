@@ -1,5 +1,6 @@
 # Generics 1.7.0.0
 
+- Speed up vbTextCompare lookup in Dictionary and Set with a balanced index while preserving insertion order.
 - Support class and interface references in explicitly constructed Maybe and Result, including present Nothing.
 - Preserve object references in all tuple positions without invoking default members.
 - Keep List and Set usable after sorting objects without a comparer raises error 5.

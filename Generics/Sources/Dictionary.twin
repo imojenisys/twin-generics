@@ -19,6 +19,7 @@ Public Class Dictionary(Of K, V)
     Private mode As Long
     Private rule As IKeyRule(Of K)
     Private inRule As Boolean
+    Private textKeys As TextIndex
 
     [Description("Optionally supply a key rule that owns equality and hashing.")]
     Public Sub New(Optional ByVal KeyRule As IKeyRule(Of K) = Nothing)
@@ -39,6 +40,10 @@ Public Class Dictionary(Of K, V)
         CheckWritable
         If used <> 0 Or Not rule Is Nothing Or VarType(Of K) <> vbString Then Err.Raise 5
         If Value <> vbBinaryCompare And Value <> vbTextCompare Then Err.Raise 5
+        If mode <> Value Then
+            Set textKeys = Nothing
+            capacity = 0
+        End If
         mode = Value
     End Property
 
@@ -81,9 +86,20 @@ Public Class Dictionary(Of K, V)
     End Function
 
     [CompileIf(VarType(Of K) = vbString)]
+    Private Function LocateText(ByRef needle As K) As Long
+        If textKeys Is Nothing Then Set textKeys = New TextIndex
+        Return textKeys.Find(storedKeys, needle)
+    End Function
+
+    ' CompareMode rejects text mode for non-string keys. Keep this overload
+    ' so the shared lookup compiles without converting a generic key to String.
+    [CompileIf(VarType(Of K) <> vbString)]
+    Private Function LocateText(ByRef needle As K) As Long
+        Err.Raise 5
+    End Function
+
+    [CompileIf(VarType(Of K) = vbString)]
     Private Function DefaultHash(ByRef k1 As K) As Long
-        ' Locale-aware equality can equate strings with different code units.
-        If mode = vbTextCompare Then Return 0
         Dim i As Long, h As Long
         For i = 1 To Len(k1)
             h = (h * 31 + (AscW(Mid$(k1, i, 1)) And &HFFFF&)) Mod 67108859
@@ -125,6 +141,7 @@ Public Class Dictionary(Of K, V)
     Private Function Locate(ByRef needle As K, ByRef h As Long) As Long
         Dim i As Long
         If rule Is Nothing Then
+            If mode = vbTextCompare Then Return LocateText(needle)
             h = DefaultHash(needle)
             If used = 0 Then Return 0
             i = heads(h And (capacity - 1))
@@ -167,6 +184,16 @@ Failed:
             LinkEntry i
         Next
     End Sub
+
+    Private Sub GrowIndex(ByVal size As Long)
+        If mode = vbTextCompare Then
+            textKeys.Grow size
+        Else
+            ReDim Preserve hashes(1 To size)
+            ReDim Preserve links(1 To size)
+            Reindex
+        End If
+    End Sub
     ' END shared key routines
 
     Private Sub WriteItem(ByRef needle As K, ByRef value As V, ByVal adding As Boolean)
@@ -183,16 +210,18 @@ Failed:
             If capacity = 0 Then size = 8 Else size = capacity * 2
             ReDim Preserve storedKeys(1 To size)
             ReDim Preserve storedItems(1 To size)
-            ReDim Preserve hashes(1 To size)
-            ReDim Preserve links(1 To size)
             capacity = size
-            Reindex
+            GrowIndex size
         End If
         i = used + 1
         CopyKey storedKeys(i), needle
         CopyValue storedItems(i), value
-        hashes(i) = h
-        LinkEntry i
+        If mode = vbTextCompare Then
+            textKeys.Attach i
+        Else
+            hashes(i) = h
+            LinkEntry i
+        End If
         used = i
     End Sub
 
@@ -254,6 +283,15 @@ Failed:
         i = RequireKey(OldKey)
         j = Locate(NewKey, h)
         If j <> 0 And j <> i Then Err.Raise 457
+        If mode = vbTextCompare Then
+            If j = 0 Then
+                textKeys.Exclude i, used, False
+                Locate NewKey, h
+                textKeys.Attach i
+            End If
+            CopyKey storedKeys(i), NewKey
+            Exit Sub
+        End If
         CopyKey storedKeys(i), NewKey
         hashes(i) = h
         Reindex
@@ -263,16 +301,18 @@ Failed:
     Public Sub Remove(ByVal Key As K)
         CheckWritable
         Dim i As Long
-        For i = RequireKey(Key) To used - 1
+        Dim pos As Long = RequireKey(Key)
+        If mode = vbTextCompare Then textKeys.Exclude pos, used, True
+        For i = pos To used - 1
             CopyKey storedKeys(i), storedKeys(i + 1)
             CopyValue storedItems(i), storedItems(i + 1)
-            hashes(i) = hashes(i + 1)
+            If mode <> vbTextCompare Then hashes(i) = hashes(i + 1)
         Next
         Dim vacantKey As K, vacantValue As V
         CopyKey storedKeys(used), vacantKey
         CopyValue storedItems(used), vacantValue
         used -= 1
-        Reindex
+        If mode <> vbTextCompare Then Reindex
     End Sub
 
     [Description("Release all entries and keep the comparison settings.")]
@@ -280,6 +320,7 @@ Failed:
         CheckWritable
         used = 0
         capacity = 0
+        Set textKeys = Nothing
         Erase heads, links, hashes, storedKeys, storedItems
     End Sub
 

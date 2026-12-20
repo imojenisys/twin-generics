@@ -336,6 +336,7 @@ Failed:
         Return slots
     End Function
 
+    ' BEGIN shared rebuild
     Private Function Rebuild(ByRef slots() As Long, ByVal first As Long, ByVal last As Long) As Long
         If first > last Then Return 0
         Dim midIndex As Long = first + (last - first) \ 2
@@ -345,6 +346,7 @@ Failed:
         UpdateHeight node
         Return node
     End Function
+    ' END shared rebuild
 
     Private Sub RenameKey(ByRef OldKey As K, ByRef NewKey As K)
         CheckWritable
