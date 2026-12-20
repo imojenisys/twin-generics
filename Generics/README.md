@@ -1,7 +1,46 @@
 # Generics for twinBASIC
 
-Generics 1.5 adds Set alongside Stack, Queue, Dictionary, KeyValuePair,
+Generics 1.5 adds Set and SortedSet alongside Stack, Queue, Dictionary, KeyValuePair,
 List, Maybe, Result and TupleOf1 through TupleOf7. It keeps the TWINSERV project identity of mansellan's Generics 1.0.0.0.
+
+## Choosing a set
+
+List permits duplicates. Set decides membership by equality and preserves
+insertion order. SortedSet decides membership and ordering with one comparer.
+
+Set.SortedItems() returns a separate, stably sorted typed array. Pass an
+ICompare(Of T) for a custom order. Equal sort positions retain insertion
+order, even if different members compare as zero. Membership is unchanged.
+
+## SortedSet(Of T)
+
+~~~vb
+Dim scores As New SortedSet(Of Long)
+scores.Add 30&
+scores.Add 10&
+scores.Add 20&
+Debug.Print scores.Min, scores.Max
+Dim score As Long
+For Each score In scores
+    Debug.Print score
+Next
+~~~
+
+Min and Max are 10 and 30. The loop visits 10, 20, 30. Adding 20 again
+returns False. Items() returns a zero-based typed snapshot in that order.
+Empty Min or Max raises error 9. A loop snapshots the current membership.
+
+Supply an ICompare(Of T) using New SortedSet(Of T)(SortOrder). Objects
+require a comparer. Default strings use vbBinaryCompare, numbers and dates
+ascend, and False comes before True. Compare returning zero means the
+members are equivalent for Add, Contains and Remove. A surname-only rule
+keeps just the first Smith. Compare by ID on a surname tie to keep both.
+Keep sort fields and the comparison rule stable while entries are present.
+
+SortedSet supports the same set operations and tests described below.
+Use matching defaults or share one comparer instance across both sets.
+A mismatch raises error 5. Results use comparison order. SortedSet uses
+an AVL tree and exposes SortOrder instead of KeyRule and CompareMode.
 
 ## Set(Of T)
 

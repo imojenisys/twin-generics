@@ -187,6 +187,7 @@ Failed:
         Return Find(Value) <> 0
     End Function
 
+    ' BEGIN shared ordering
     [CompileIf(IsObject(Of T))]
     Private Function DefaultCompare(ByRef a As T, ByRef b As T) As Long
         Err.Raise 5, "Generics.List.Sort", "An object list needs a sort order."
@@ -211,6 +212,7 @@ Failed:
         Return 0
     End Function
 
+    ' END shared ordering
     Private Function CompareAt(ByVal a As Long, ByVal b As Long) As Long
         If ordering Is Nothing Then Return DefaultCompare(slots(a), slots(b))
         Return ordering.Compare(slots(a), slots(b))

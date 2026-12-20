@@ -1,6 +1,6 @@
 # Generics for twinBASIC
 
-Generics 1.5 adds Set alongside Stack, Queue, Dictionary, KeyValuePair,
+Generics 1.5 adds Set and SortedSet alongside Stack, Queue, Dictionary, KeyValuePair,
 List, Maybe, Result and TupleOf1 through TupleOf7. Import out/Generics.twinpack as a local package. It keeps
 the TWINSERV project identity of mansellan's Generics 1.0.0.0.
 
@@ -9,6 +9,7 @@ the TWINSERV project identity of mansellan's Generics 1.0.0.0.
 * [Getting started](docs/Getting-Started.md) and [generics for VB6 developers](docs/Understanding-Generics.md)
 * [Tuples](docs/Primitives/Tuples.md), [Maybe](docs/Primitives/Maybe.md) and [Result](docs/Primitives/Result.md)
 * [Set and set operations](docs/Collections/Set.md) and the [runnable demo](tests/SetDemo.twin)
+* [Sorted snapshots and SortedSet](docs/Collections/SortedSet.md) and the [employee demo](tests/SortedSetDemo.twin)
 * [Stack and Queue](docs/Collections/Stack-and-Queue.md) and the [runnable demo](tests/OrderDemo.twin)
 * [Dictionary](docs/Collections/Dictionary.md) and [KeyValuePair](docs/Primitives/KeyValuePair.md)
 * [Writing a dictionary hash function](docs/Guides/Hashing.md)

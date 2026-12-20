@@ -34,6 +34,12 @@ typed snapshot, or an unallocated array when empty. Assign object snapshots
 to a named array and Erase it when finished. Removing and re-adding a value
 puts it last. A set has no positional Item member.
 
+## Sorted snapshots
+
+Use SortedItems() to get a stable sorted copy without changing insertion
+order. An optional ICompare(Of T) controls only the presentation order.
+See [SortedSet](SortedSet.md) for the distinction between ties and duplicates.
+
 ## Operations on two sets
 
 Each of the first four operations creates an independent set and leaves both

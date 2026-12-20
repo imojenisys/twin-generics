@@ -10,6 +10,8 @@ Open **out/OrderDemo.twinproj** to compare [Stack and Queue](Collections/Stack-a
 
 Open **out/SetDemo.twinproj** for [Set](Collections/Set.md). Its union example writes `Ada Jo Sam` to demo.txt.
 
+Open **out/SortedSetDemo.twinproj** to compare three ways of [ordering employees](Collections/SortedSet.md). The result is `17 63 42 | 17 63 | 17 42 63`.
+
 In your own project, add the local twinPack as a package reference. Put this inside a procedure and run it.
 
 ~~~vb

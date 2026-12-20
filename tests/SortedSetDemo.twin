@@ -1,0 +1,64 @@
+[COMCreatable(False)]
+Public Class Employee
+    Public Surname As String
+    Public Id As Long
+    Public Sub New(ByVal familyName As String, ByVal employeeId As Long)
+        Surname = familyName
+        Id = employeeId
+    End Sub
+End Class
+
+[COMCreatable(False)]
+Public Class BySurname
+    Implements ICompare(Of Employee)
+    Public IncludeId As Boolean
+
+    Public Function Compare(ByVal a As Employee, ByVal b As Employee) As Long Implements ICompare(Of Employee).Compare
+        Dim difference As Long = StrComp(a.Surname, b.Surname, vbBinaryCompare)
+        If difference <> 0 Or Not IncludeId Then Return difference
+        If a.Id < b.Id Then Return -1
+        If a.Id > b.Id Then Return 1
+        Return 0
+    End Function
+End Class
+
+Module MainModule
+    Public Sub Main()
+        Open "demo.txt" For Output As #1
+        On Error GoTo Failed
+        Dim order As New BySurname
+        Dim precise As New BySurname
+        precise.IncludeId = True
+        Dim staff As New Set(Of Employee)
+        Dim surnames As SortedSet(Of Employee) = New SortedSet(Of Employee)(order)
+        Dim directory As SortedSet(Of Employee) = New SortedSet(Of Employee)(precise)
+        Dim person As Employee, view() As Employee
+        staff.Add New Employee("Smith", 63)
+        staff.Add New Employee("Jones", 17)
+        staff.Add New Employee("Smith", 42)
+        For Each person In staff
+            surnames.Add person
+            directory.Add person
+        Next
+        view = staff.SortedItems(order)
+        Dim output As String
+        For Each person In view
+            output = output & CStr(person.Id) & " "
+        Next
+        output = output & "| "
+        For Each person In surnames
+            output = output & CStr(person.Id) & " "
+        Next
+        output = output & "| "
+        For Each person In directory
+            output = output & CStr(person.Id) & " "
+        Next
+        Debug.Print output
+        Print #1, output
+        Close #1
+        Exit Sub
+Failed:
+        Print #1, "ERROR", Err.Number, Err.Description
+        Close #1
+    End Sub
+End Module
