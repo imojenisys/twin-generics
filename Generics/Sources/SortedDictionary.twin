@@ -1,0 +1,429 @@
+[COMCreatable(False)]
+[Description("A dictionary in key order. Keys comparing equal identify one entry.")]
+Public Class SortedDictionary(Of K, V)
+    ' AVL tree in parallel arrays. Slot zero is the empty subtree, height zero.
+    ' Released slots form a free list through smaller().
+    Private values() As K
+    Private storedItems() As V
+    Private smaller() As Long, larger() As Long, heights() As Long
+    Private root As Long, used As Long, capacity As Long, spare As Long
+    Private ordering As ICompare(Of K)
+    Private comparing As Boolean
+
+    [Description("Supply a consistent sort order. Object keys require an explicit comparer.")]
+    Public Sub New(Optional ByVal SortOrder As ICompare(Of K) = Nothing)
+        If IsObject(Of K) And SortOrder Is Nothing Then Err.Raise 5, "Generics.SortedDictionary", "Object keys need a sort order."
+        Set ordering = SortOrder
+    End Sub
+
+    [Description("The comparer defining both order and membership, or Nothing for built-in ordering.")]
+    Public Property Get SortOrder() As ICompare(Of K)
+        Return ordering
+    End Property
+
+    [Description("The number of distinct entries.")]
+    Public Property Get Count() As Long
+        Return used
+    End Property
+
+    Private Sub CheckWritable()
+        If comparing Then Err.Raise 5, "Generics.SortedDictionary", "Cannot modify the dictionary inside its comparison."
+    End Sub
+
+    [CompileIf(IsObject(Of K))]
+    Private Sub Store(ByRef dest As K, ByRef src As K)
+        Set dest = src
+    End Sub
+
+    [CompileIf(Not IsObject(Of K))]
+    Private Sub Store(ByRef dest As K, ByRef src As K)
+        dest = src
+    End Sub
+
+    ' BEGIN shared ordering
+    [CompileIf(IsObject(Of K))]
+    Private Function DefaultCompare(ByRef a As K, ByRef b As K) As Long
+        Err.Raise 5, "Generics.SortedDictionary", "An object key needs a sort order."
+    End Function
+
+    [CompileIf(VarType(Of K) = vbString)]
+    Private Function DefaultCompare(ByRef a As K, ByRef b As K) As Long
+        Return StrComp(a, b, vbBinaryCompare)
+    End Function
+
+    [CompileIf(VarType(Of K) = vbBoolean)]
+    Private Function DefaultCompare(ByRef a As K, ByRef b As K) As Long
+        If a = b Then Return 0
+        If a Then Return 1
+        Return -1
+    End Function
+
+    [CompileIf(Not IsObject(Of K) And VarType(Of K) <> vbString And VarType(Of K) <> vbBoolean)]
+    Private Function DefaultCompare(ByRef a As K, ByRef b As K) As Long
+        If a < b Then Return -1
+        If a > b Then Return 1
+        Return 0
+    End Function
+
+    ' END shared ordering
+
+    ' BEGIN shared comparison
+    Private Function CompareNode(ByRef a As K, ByVal node As Long) As Long
+        ' Do not hold a ByRef array element across a callback that may raise.
+        Dim b As K
+        Store b, values(node)
+        If ordering Is Nothing Then Return DefaultCompare(a, b)
+        Dim previous As Boolean = comparing
+        On Error GoTo Failed
+        comparing = True
+        Dim comparison As Long = ordering.Compare(a, b)
+        comparing = previous
+        Return comparison
+Failed:
+        comparing = previous
+        Err.Raise Err.Number, Err.Source, Err.Description
+    End Function
+    ' END shared comparison
+
+    Private Function Allocate(ByRef Item As K) As Long
+        Dim node As Long
+        If spare <> 0 Then
+            node = spare
+            spare = smaller(node)
+        Else
+            If used = capacity Then
+                Dim size As Long
+                If capacity = 0 Then size = 8 Else size = capacity * 2
+                ReDim Preserve values(0 To size)
+                ReDim Preserve storedItems(0 To size)
+                ReDim Preserve smaller(0 To size)
+                ReDim Preserve larger(0 To size)
+                ReDim Preserve heights(0 To size)
+                capacity = size
+            End If
+            node = used + 1
+        End If
+        Store values(node), Item
+        smaller(node) = 0
+        larger(node) = 0
+        heights(node) = 1
+        used += 1
+        Return node
+    End Function
+
+    Private Sub Recycle(ByVal node As Long)
+        Dim vacant As K
+        Store values(node), vacant
+        Dim emptyItem As V
+        CopyValue storedItems(node), emptyItem
+        smaller(node) = spare
+        spare = node
+        used -= 1
+    End Sub
+
+    ' BEGIN shared balance
+    Private Sub UpdateHeight(ByVal node As Long)
+        Dim h As Long = heights(smaller(node))
+        If heights(larger(node)) > h Then h = heights(larger(node))
+        heights(node) = h + 1
+    End Sub
+
+    Private Function RotateLeft(ByVal node As Long) As Long
+        Dim pivot As Long = larger(node)
+        larger(node) = smaller(pivot)
+        smaller(pivot) = node
+        UpdateHeight node
+        UpdateHeight pivot
+        Return pivot
+    End Function
+
+    Private Function RotateRight(ByVal node As Long) As Long
+        Dim pivot As Long = smaller(node)
+        smaller(node) = larger(pivot)
+        larger(pivot) = node
+        UpdateHeight node
+        UpdateHeight pivot
+        Return pivot
+    End Function
+
+    Private Function Balanced(ByVal node As Long) As Long
+        Dim a As Long = smaller(node), b As Long = larger(node)
+        If heights(a) > heights(b) + 1 Then
+            If heights(larger(a)) > heights(smaller(a)) Then smaller(node) = RotateLeft(a)
+            Return RotateRight(node)
+        ElseIf heights(b) > heights(a) + 1 Then
+            If heights(smaller(b)) > heights(larger(b)) Then larger(node) = RotateRight(b)
+            Return RotateLeft(node)
+        End If
+        UpdateHeight node
+        Return node
+    End Function
+
+    Private Function InsertAt(ByVal node As Long, ByRef Item As K, ByRef slot As Long) As Long
+        If node = 0 Then
+            slot = Allocate(Item)
+            Return slot
+        End If
+        Dim direction As Long = CompareNode(Item, node)
+        ' Recursion can resize the arrays. Get the new child before indexing again.
+        Dim child As Long
+        If direction < 0 Then
+            child = smaller(node)
+            child = InsertAt(child, Item, slot)
+            smaller(node) = child
+        ElseIf direction > 0 Then
+            child = larger(node)
+            child = InsertAt(child, Item, slot)
+            larger(node) = child
+        Else
+            slot = node
+            Return node
+        End If
+        Return Balanced(node)
+    End Function
+    ' END shared balance
+
+    [CompileIf(IsObject(Of V))]
+    Private Sub CopyValue(ByRef dest As V, ByRef src As V)
+        Set dest = src
+    End Sub
+    [CompileIf(Not IsObject(Of V))]
+    Private Sub CopyValue(ByRef dest As V, ByRef src As V)
+        dest = src
+    End Sub
+
+    Private Sub WriteItem(ByRef needle As K, ByRef value As V, ByVal adding As Boolean)
+        CheckWritable
+        Dim slot As Long, beforeCount As Long = used
+        root = InsertAt(root, needle, slot)
+        If adding And used = beforeCount Then Err.Raise 457, "Generics.SortedDictionary.Add", "Key already exists."
+        CopyValue storedItems(slot), value
+    End Sub
+
+    Private Function Locate(ByRef needle As K) As Long
+        Dim node As Long = root, direction As Long
+        Do While node <> 0
+            direction = CompareNode(needle, node)
+            If direction = 0 Then Return node
+            If direction < 0 Then node = smaller(node) Else node = larger(node)
+        Loop
+        Return 0
+    End Function
+
+    [Description("Add a new key and item. A duplicate raises error 457.")]
+    Public Sub Add(ByVal Key As K, ByVal Item As V)
+        WriteItem Key, Item, True
+    End Sub
+
+    [Description("Return True if the key is present.")]
+    Public Function Exists(ByVal Key As K) As Boolean
+        Return Locate(Key) <> 0
+    End Function
+
+    [Description("Copy the item to dest or return False without changing dest.")]
+    Public Function TryGet(ByVal Key As K, ByRef dest As V) As Boolean
+        Dim i As Long
+        i = Locate(Key)
+        If i = 0 Then Return False
+        CopyValue dest, storedItems(i)
+        Return True
+    End Function
+
+    Private Function RequireKey(ByRef needle As K) As Long
+        Dim i As Long
+        i = Locate(needle)
+        If i = 0 Then Err.Raise 32811, "Generics.SortedDictionary", "Key not found."
+        Return i
+    End Function
+
+    [DefaultMember]
+    [Description("Read by key or assign to add or replace. Missing reads raise 32811.")]
+    Public Property Get Item(ByVal Key As K) As V
+        Dim slot As Long = RequireKey(Key)
+        Return storedItems(slot)
+    End Property
+    [CompileIf(Not IsObject(Of V))]
+    Public Property Let Item(ByVal Key As K, ByVal Value As V)
+        WriteItem Key, Value, False
+    End Property
+    [CompileIf(IsObject(Of V))]
+    Public Property Set Item(ByVal Key As K, ByVal Value As V)
+        WriteItem Key, Value, False
+    End Property
+
+    [CompileIf(Not IsObject(Of K))]
+    [Description("Rename an existing key and restore key order.")]
+    Public Property Let Key(ByVal OldKey As K, ByVal NewKey As K)
+        RenameKey OldKey, NewKey
+    End Property
+    [CompileIf(IsObject(Of K))]
+    [Description("Rename an object key with Set and restore key order.")]
+    Public Property Set Key(ByVal OldKey As K, ByVal NewKey As K)
+        RenameKey OldKey, NewKey
+    End Property
+
+    ' BEGIN shared deletion
+    ' Remove the successor from its subtree without comparing again.
+    Private Function DetachMin(ByVal node As Long, ByRef successor As Long) As Long
+        If smaller(node) = 0 Then
+            successor = node
+            Return larger(node)
+        End If
+        smaller(node) = DetachMin(smaller(node), successor)
+        Return Balanced(node)
+    End Function
+
+    Private Function DeleteAt(ByVal node As Long, ByRef Item As K, ByRef removed As Long) As Long
+        If node = 0 Then Return 0
+        Dim direction As Long = CompareNode(Item, node)
+        If direction < 0 Then
+            Dim child As Long
+            child = smaller(node)
+            child = DeleteAt(child, Item, removed)
+            smaller(node) = child
+        ElseIf direction > 0 Then
+            child = larger(node)
+            child = DeleteAt(child, Item, removed)
+            larger(node) = child
+        Else
+            removed = node
+            If smaller(node) = 0 Then Return larger(node)
+            If larger(node) = 0 Then Return smaller(node)
+            Dim successor As Long, rest As Long
+            rest = DetachMin(larger(node), successor)
+            smaller(successor) = smaller(node)
+            larger(successor) = rest
+            node = successor
+        End If
+        Return Balanced(node)
+    End Function
+    ' END shared deletion
+
+
+    [Description("Remove by key. Missing keys raise 32811.")]
+    Public Sub Remove(ByVal Key As K)
+        CheckWritable
+        Dim removed As Long
+        root = DeleteAt(root, Key, removed)
+        If removed = 0 Then Err.Raise 32811, "Generics.SortedDictionary", "Key not found."
+        Recycle removed
+    End Sub
+
+    [Description("Release all entries and keep the comparer.")]
+    Public Sub RemoveAll()
+        CheckWritable
+        root = 0
+        used = 0
+        capacity = 0
+        spare = 0
+        Erase values, storedItems, smaller, larger, heights
+    End Sub
+
+    Private Sub Visit(ByVal node As Long, ByRef slots() As Long, ByRef pos As Long)
+        If node = 0 Then Exit Sub
+        Visit smaller(node), slots, pos
+        slots(pos) = node
+        pos += 1
+        Visit larger(node), slots, pos
+    End Sub
+
+    Private Function OrderedSlots() As Long()
+        Dim slots() As Long, pos As Long
+        If used > 0 Then
+            ReDim slots(0 To used - 1)
+            Visit root, slots, pos
+        End If
+        Return slots
+    End Function
+
+    Private Function Rebuild(ByRef slots() As Long, ByVal first As Long, ByVal last As Long) As Long
+        If first > last Then Return 0
+        Dim midIndex As Long = first + (last - first) \ 2
+        Dim node As Long = slots(midIndex)
+        smaller(node) = Rebuild(slots, first, midIndex - 1)
+        larger(node) = Rebuild(slots, midIndex + 1, last)
+        UpdateHeight node
+        Return node
+    End Function
+
+    Private Sub RenameKey(ByRef OldKey As K, ByRef NewKey As K)
+        CheckWritable
+        Dim node As Long = RequireKey(OldKey)
+        ' Plan the new order before changing any links. A comparer can raise.
+        Dim slots() As Long, i As Long, pos As Long, direction As Long
+        Dim inserted As Boolean
+        slots = OrderedSlots()
+        ' Compact out the old slot, remembering the new insertion position.
+        Dim dest As Long
+        For i = 0 To used - 1
+            If slots(i) <> node Then
+                If Not inserted Then
+                    direction = CompareNode(NewKey, slots(i))
+                    If direction = 0 Then Err.Raise 457
+                    If direction < 0 Then
+                        pos = dest
+                        inserted = True
+                    End If
+                End If
+                slots(dest) = slots(i)
+                dest += 1
+            End If
+        Next
+        If Not inserted Then pos = dest
+        For i = dest To pos + 1 Step -1
+            slots(i) = slots(i - 1)
+        Next
+        slots(pos) = node
+        Store values(node), NewKey
+        root = Rebuild(slots, 0, used - 1)
+    End Sub
+
+    [Description("Return a zero-based typed snapshot of keys in key order.")]
+    Public Function Keys() As K()
+        Dim view() As K, i As Long
+        If used > 0 Then ReDim view(0 To used - 1)
+        Dim slots() As Long
+        slots = OrderedSlots()
+        For i = 0 To used - 1
+            Store view(i), values(slots(i))
+        Next
+        Return view
+    End Function
+
+    [Description("Return a zero-based typed snapshot of items in key order.")]
+    Public Function Items() As V()
+        Dim view() As V, i As Long
+        If used > 0 Then ReDim view(0 To used - 1)
+        Dim slots() As Long
+        slots = OrderedSlots()
+        For i = 0 To used - 1
+            CopyValue view(i), storedItems(slots(i))
+        Next
+        Return view
+    End Function
+
+    [Description("Return a zero-based snapshot of read-only pairs in key order.")]
+    Public Function Pairs() As KeyValuePair(Of K, V)()
+        Dim view() As KeyValuePair(Of K, V), i As Long
+        If used > 0 Then ReDim view(0 To used - 1)
+        Dim slots() As Long
+        slots = OrderedSlots()
+        For i = 0 To used - 1
+            Set view(i) = New KeyValuePair(Of K, V)(values(slots(i)), storedItems(slots(i)))
+        Next
+        Return view
+    End Function
+
+    [Enumerator, Hidden]
+    Public Function _NewEnum() As stdole.IUnknown
+        Dim view As New Collection, i As Long
+        Dim pair As KeyValuePair(Of K, V)
+        Dim slots() As Long
+        slots = OrderedSlots()
+        For i = 0 To used - 1
+            Set pair = New KeyValuePair(Of K, V)(values(slots(i)), storedItems(slots(i)))
+            view.Add pair
+        Next
+        Return view.[_NewEnum]
+    End Function
+End Class

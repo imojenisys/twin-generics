@@ -1,0 +1,17 @@
+Module MainModule
+    Public Sub Main()
+        Dim scores As New SortedDictionary(Of String, Long)
+        scores.Add "Jo", 10&
+        scores("Sam") = 20&
+        scores("Ada") = 30&
+        Dim pair As KeyValuePair(Of String, Long)
+        Dim output As String
+        For Each pair In scores
+            Debug.Print pair.Key, pair.Value
+            output = output & pair.Key & "=" & CStr(pair.Value) & " "
+        Next
+        Open "demo.txt" For Output As #1
+        Print #1, output
+        Close #1
+    End Sub
+End Module
