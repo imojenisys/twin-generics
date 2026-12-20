@@ -4,6 +4,8 @@ Generics 1.5 adds Set and SortedSet alongside Stack, Queue, Dictionary, KeyValue
 List, Maybe, Result and TupleOf1 through TupleOf7. Import out/Generics.twinpack as a local package. It keeps
 the TWINSERV project identity of mansellan's Generics 1.0.0.0.
 
+[Roadmap](ROADMAP.md) and [changelog](Generics/CHANGELOG.md)
+
 ## User guides
 
 * [Getting started](docs/Getting-Started.md) and [generics for VB6 developers](docs/Understanding-Generics.md)
