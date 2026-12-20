@@ -66,6 +66,14 @@ If you control every import and lookup, another option is to trim the input your
 
 This is one practical example for ordinary lookup. The constants do not guarantee a good distribution for every data set. A hash is unsuitable as a unique record ID or a password storage scheme.
 
+## When the key is an object
+
+The default dictionary already handles object identity. If a customer object also implements a supplier interface, either view of that instance should find the same entry in a dictionary accepting both. Updating its Name or CustomerId does not change its identity.
+
+Avoid using ObjPtr directly as a hash. Different interfaces can expose different addresses for the same instance. Generics explicitly queries [COM's IUnknown identity](https://learn.microsoft.com/en-us/windows/win32/com/rules-for-implementing-queryinterface), mixes the address bits for bucket selection and still uses Is for the final comparison. The dictionary holds a reference to the key. The hash is meaningful only during that object's lifetime.
+
+If two separate objects with the same CustomerId should match, consider a Dictionary(Of Long, Customer) keyed by the ID. The stability warning below applies when a custom rule reads fields of the object.
+
 ## How to tell whether a rule is good
 
 **Check correctness first.** Write down pairs of keys that should match and pairs that should differ. Test empty input, padding, case, Unicode and long keys. For every matching pair, check both hashes and retrieve the entry using the other spelling. Equality should be reflexive, symmetric and transitive. A comparison such as "within one unit" fails that last test because 1 matches 2 and 2 matches 3, but 1 does not match 3.

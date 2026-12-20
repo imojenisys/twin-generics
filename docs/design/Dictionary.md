@@ -15,3 +15,25 @@ tests cover growth, collisions, removal, errors from a custom rule, lookup
 of zero and Nothing, rename and snapshot lifetimes. A text-mode hash remains
 an optimisation opportunity. Test it against StrComp with vbTextCompare
 before replacing the single-chain implementation.
+
+## Object key identity
+
+Equal object keys must hash alike across COM interfaces. Assigning to
+stdole.IUnknown does not by itself guarantee a canonical pointer in the
+tested builds. Explicitly query IID_IUnknown through vbaCastObj. A local
+reference owns the result until the hash has been computed. The table
+retains only the key reference and a Long hash. Nothing hashes to zero.
+The comparison still uses Is, including in the event of a hash collision.
+
+The implementation relies on the [COM identity rule](https://learn.microsoft.com/en-us/windows/win32/com/rules-for-implementing-queryinterface).
+It folds high address bits and mixes low bits because aligned allocations
+otherwise leave many buckets unused. Distribution depends on the allocator.
+
+To check distribution, instrument a temporary copy of Locate to count each
+entry visited by its default lookup loop. Reset the counter just before the
+second 256-entry loop in TestIdentity and read it immediately afterwards.
+These successful lookups cross from ICustomer to ISupplier. With a constant
+hash the expected count is 256 * 257 / 2 = 32,896. One Beta 1063 run with
+the identity hash visited 279 entries on Win32 and 303 on Win64. This
+measures chain lengths only. Treat those observations as examples, not
+fixed thresholds or execution time measurements.
