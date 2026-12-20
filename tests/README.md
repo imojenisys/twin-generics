@@ -1,6 +1,13 @@
+# Imported package tests
+
+Run python build.py --ide "C:\path\to\twinBASIC" from the repository root.
+The consumer and list test modules run together against the exported twinPack.
+The separate ListDemo project checks the documented example in isolation.
+Use --output to keep builds from different compilers in separate directories.
+
 # Generic compiler probes
 
-Each .twin file stands alone so a failing case can be shared without installing
+Each .twin file in probes stands alone so a failing case can be shared without installing
 the library. Run from the repository root with Python 3.12 on Windows.
 
     python tests/run.py --ide "C:\path\to\twinBASIC"

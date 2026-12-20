@@ -1,3 +1,9 @@
+# Generics 1.2.0.0
+
+- Add List(Of T) with one-based Item, Add, Remove, Clear, Count, Find and Contains.
+- Add typed Items snapshots, direct For Each and stable Sort.
+- Allow independent IEqual(Of T) and ICompare(Of T) constructor arguments.
+
 # Generics 1.1.0.0
 
 - Add read-only Maybe and Result classes for scalar values and strings.

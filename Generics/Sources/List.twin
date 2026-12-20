@@ -1,0 +1,259 @@
+' Generics 1.2. MIT licence. Positions are one-based, storage is zero-based.
+Public Interface IEqual(Of T)
+    Function Equal(ByVal First As T, ByVal Second As T) As Boolean
+End Interface
+
+Public Interface ICompare(Of T)
+    Function Compare(ByVal First As T, ByVal Second As T) As Long
+End Interface
+
+[COMCreatable(False)]
+Public Class List(Of T)
+    Private slots() As T
+    Private used As Long
+    Private capacity As Long
+    Private equality As IEqual(Of T)
+    Private ordering As ICompare(Of T)
+    Private comparing As Boolean
+
+    Public Sub New(Optional ByVal EqualityRule As IEqual(Of T) = Nothing, Optional ByVal SortOrder As ICompare(Of T) = Nothing)
+        Set equality = EqualityRule
+        Set ordering = SortOrder
+    End Sub
+
+    Public Property Get Count() As Long
+        Return used
+    End Property
+
+    Private Sub CheckIndex(ByVal Index As Long)
+        If Index < 1 Or Index > used Then Err.Raise 9, "Generics.List", "Position outside the list."
+    End Sub
+
+    Private Sub CheckWritable()
+        If comparing Then Err.Raise 5, "Generics.List", "Cannot change the list during comparison."
+    End Sub
+
+    [CompileIf(IsObject(Of T))]
+    Private Sub Store(ByRef dest As T, ByRef src As T)
+        Set dest = src
+    End Sub
+
+    [CompileIf(Not IsObject(Of T))]
+    Private Sub Store(ByRef dest As T, ByRef src As T)
+        dest = src
+    End Sub
+
+    [DefaultMember]
+    Public Property Get Item(ByVal Index As Long) As T
+        CheckIndex Index
+        Return slots(Index - 1)
+    End Property
+
+    [CompileIf(Not IsObject(Of T))]
+    Public Property Let Item(ByVal Index As Long, ByRef Value As T)
+        CheckWritable
+        CheckIndex Index
+        slots(Index - 1) = Value
+    End Property
+
+    [CompileIf(IsObject(Of T))]
+    Public Property Set Item(ByVal Index As Long, ByVal Value As T)
+        CheckWritable
+        CheckIndex Index
+        Set slots(Index - 1) = Value
+    End Property
+
+    Public Sub Add(ByVal Item As T, Optional ByVal Before As Long = &H80000000, Optional ByVal After As Long = &H80000000)
+        CheckWritable
+        Dim pos As Long = used
+        If Before <> &H80000000 Then
+            If After <> &H80000000 Then Err.Raise 5, "Generics.List.Add", "Specify only Before or After."
+            CheckIndex Before
+            pos = Before - 1
+        ElseIf After <> &H80000000 Then
+            CheckIndex After
+            pos = After
+        End If
+        If used = capacity Then
+            Dim newSize As Long
+            If capacity = 0 Then newSize = 4 Else newSize = capacity * 2
+            ReDim Preserve slots(0 To newSize - 1)
+            capacity = newSize
+        End If
+        Dim i As Long
+        For i = used To pos + 1 Step -1
+            Store slots(i), slots(i - 1)
+        Next
+        Store slots(pos), Item
+        used += 1
+    End Sub
+
+    Public Sub Remove(ByVal Index As Long)
+        CheckWritable
+        CheckIndex Index
+        Dim i As Long
+        For i = Index - 1 To used - 2
+            Store slots(i), slots(i + 1)
+        Next
+        Dim vacant As T
+        used -= 1
+        Store slots(used), vacant
+    End Sub
+
+    Public Sub Clear()
+        CheckWritable
+        used = 0
+        capacity = 0
+        Erase slots
+    End Sub
+
+    Public Function Items() As T()
+        Dim view() As T
+        If used > 0 Then
+            ReDim view(0 To used - 1)
+            Dim i As Long
+            For i = 0 To used - 1
+                Store view(i), slots(i)
+            Next
+        End If
+        Return view
+    End Function
+
+    [Enumerator, Hidden]
+    Public Function _NewEnum() As stdole.IUnknown
+        ' Only this COM handoff uses Collection. Each loop owns its snapshot.
+        Dim view As New Collection
+        Dim i As Long
+        For i = 0 To used - 1
+            view.Add slots(i)
+        Next
+        Return view.[_NewEnum]
+    End Function
+
+    [CompileIf(IsObject(Of T))]
+    Private Function DefaultEqual(ByRef a As T, ByRef b As T) As Boolean
+        Return a Is b
+    End Function
+
+    [CompileIf(VarType(Of T) = vbString)]
+    Private Function DefaultEqual(ByRef a As T, ByRef b As T) As Boolean
+        Return StrComp(a, b, vbBinaryCompare) = 0
+    End Function
+
+    [CompileIf(Not IsObject(Of T) And VarType(Of T) <> vbString)]
+    Private Function DefaultEqual(ByRef a As T, ByRef b As T) As Boolean
+        Return a = b
+    End Function
+
+    Public Function Find(ByVal Value As T) As Long
+        Dim i As Long
+        If equality Is Nothing Then
+            For i = 0 To used - 1
+                If DefaultEqual(slots(i), Value) Then Return i + 1
+            Next
+        Else
+            Dim previous As Boolean = comparing
+            On Error GoTo Failed
+            comparing = True
+            For i = 0 To used - 1
+                If equality.Equal(slots(i), Value) Then
+                    comparing = previous
+                    Return i + 1
+                End If
+            Next
+            comparing = previous
+        End If
+        Return 0
+Failed:
+        comparing = previous
+        Err.Raise Err.Number, Err.Source, Err.Description
+    End Function
+
+    Public Function Contains(ByVal Value As T) As Boolean
+        Return Find(Value) <> 0
+    End Function
+
+    [CompileIf(IsObject(Of T))]
+    Private Function DefaultCompare(ByRef a As T, ByRef b As T) As Long
+        Err.Raise 5, "Generics.List.Sort", "An object list needs a sort order."
+    End Function
+
+    [CompileIf(VarType(Of T) = vbString)]
+    Private Function DefaultCompare(ByRef a As T, ByRef b As T) As Long
+        Return StrComp(a, b, vbBinaryCompare)
+    End Function
+
+    [CompileIf(VarType(Of T) = vbBoolean)]
+    Private Function DefaultCompare(ByRef a As T, ByRef b As T) As Long
+        If a = b Then Return 0
+        If a Then Return 1
+        Return -1
+    End Function
+
+    [CompileIf(Not IsObject(Of T) And VarType(Of T) <> vbString And VarType(Of T) <> vbBoolean)]
+    Private Function DefaultCompare(ByRef a As T, ByRef b As T) As Long
+        If a < b Then Return -1
+        If a > b Then Return 1
+        Return 0
+    End Function
+
+    Private Function CompareAt(ByVal a As Long, ByVal b As Long) As Long
+        If ordering Is Nothing Then Return DefaultCompare(slots(a), slots(b))
+        Return ordering.Compare(slots(a), slots(b))
+    End Function
+
+    ' Stable merge of indices. Do not move list entries until all callbacks succeed.
+    Private Sub MergeSort(ByRef indexes() As Long, ByRef scratch() As Long, ByVal lo As Long, ByVal hi As Long)
+        If hi - lo < 2 Then Exit Sub
+        Dim midPoint As Long = lo + (hi - lo) \ 2
+        MergeSort indexes, scratch, lo, midPoint
+        MergeSort indexes, scratch, midPoint, hi
+        Dim a As Long = lo, b As Long = midPoint, i As Long
+        For i = lo To hi - 1
+            Dim takeLeft As Boolean
+            If a = midPoint Then
+                takeLeft = False
+            ElseIf b = hi Then
+                takeLeft = True
+            Else
+                takeLeft = CompareAt(indexes(a), indexes(b)) <= 0
+            End If
+            If takeLeft Then
+                scratch(i) = indexes(a)
+                a += 1
+            Else
+                scratch(i) = indexes(b)
+                b += 1
+            End If
+        Next
+        For i = lo To hi - 1
+            indexes(i) = scratch(i)
+        Next
+    End Sub
+
+    Public Sub Sort()
+        CheckWritable
+        If used < 2 Then Exit Sub
+        Dim indexes() As Long, scratch() As Long, i As Long
+        ReDim indexes(0 To used - 1)
+        ReDim scratch(0 To used - 1)
+        For i = 0 To used - 1
+            indexes(i) = i
+        Next
+        On Error GoTo Failed
+        comparing = True
+        MergeSort indexes, scratch, 0, used
+        comparing = False
+        Dim sorted() As T
+        ReDim sorted(0 To used - 1)
+        For i = 0 To used - 1
+            Store sorted(i), slots(indexes(i))
+        Next
+        slots = sorted
+        capacity = used
+        Exit Sub
+Failed:
+        comparing = False
+        Err.Raise Err.Number, Err.Source, Err.Description
+    End Sub
+End Class

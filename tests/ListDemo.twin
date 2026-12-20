@@ -1,0 +1,40 @@
+[COMCreatable(False)]
+Public Class ByLength
+    Implements ICompare(Of String)
+    Public Function Compare(ByVal a As String, ByVal b As String) As Long Implements ICompare(Of String).Compare
+        Return Len(a) - Len(b)
+    End Function
+End Class
+
+Module MainModule
+    Public Sub Main()
+        Dim names As New List(Of String)
+        names.Add "Bob"
+        names.Add "Ada", Before:=1
+        names.Add "Carol", After:=2
+        names(2) = "Alice"
+        Dim position As Long = names.Find("Carol")
+        If position <> 0 Then names.Remove position
+        names.Sort
+        Dim word As String
+        For Each word In names
+            Debug.Print word
+        Next
+        Dim view() As String
+        view = names.Items()
+        For Each word In view
+            Debug.Print word
+        Next
+        Erase view
+        Dim rule As New ByLength
+        Dim labels As List(Of String) = New List(Of String)(SortOrder:=rule)
+        labels.Add "pear"
+        labels.Add "fig"
+        labels.Add "plum"
+        labels.Sort
+        Debug.Print labels(1), labels(2), labels(3)  ' fig pear plum
+        Open "demo.txt" For Output As #1
+        Print #1, names(1) & "," & names(2) & "," & labels(1) & "," & labels(2) & "," & labels(3)
+        Close #1
+    End Sub
+End Module
