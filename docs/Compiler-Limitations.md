@@ -1,7 +1,8 @@
 # Compiler and package boundaries
 
-The 1.6 preview targets Betas 1046 and 1063 on Win32 and Win64.
+The 1.7 preview targets Betas 1046 and 1063 on Win32 and Win64.
 
+* Use [TypedCollection](Collections/TypedCollection.md). The compiler can silently ignore type arguments on a non-generic class such as Collection ([issue #2579](https://github.com/twinbasic/twinbasic/issues/2579)).
 * Declare the receiving variable for an imported generic factory, for example `Dim count As Maybe(Of Long) = Some(Of Long)(42&)`. An inferred local can silently receive zero and HasValue False. Explicit factory arguments alone may still fail. A separate declaration of the same concrete type can mask the problem.
 * Use a named object array for [typed iteration](Guides/Enumeration.md). In the probes, objects in a temporary array returned directly to For Each survived beyond the procedure, including on normal completion.
 * Dictionary and KeyValuePair have been tested with String, Long, class and interface references. Text-mode string keys use linear lookup by default.

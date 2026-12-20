@@ -1,3 +1,7 @@
+# Generics 1.7.0.0
+
+- Add TypedCollection(Of T) with optional string keys, one-based positions, typed TryGet overloads, Items and snapshot enumeration.
+
 # Generics 1.6.0.0
 
 - Add SortedDictionary(Of K, V) with comparer-defined keys, ordered pair enumeration and typed snapshots.
