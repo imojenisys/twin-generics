@@ -66,6 +66,7 @@ Public Class SortedSet(Of T)
 
     ' END shared ordering
 
+    ' BEGIN shared comparison
     Private Function CompareNode(ByRef a As T, ByVal node As Long) As Long
         ' Do not hold a ByRef array element across a callback that may raise.
         Dim b As T
@@ -81,6 +82,7 @@ Failed:
         comparing = previous
         Err.Raise Err.Number, Err.Source, Err.Description
     End Function
+    ' END shared comparison
 
     Private Function Allocate(ByRef Item As T) As Long
         Dim node As Long
@@ -115,6 +117,7 @@ Failed:
         used -= 1
     End Sub
 
+    ' BEGIN shared balance
     Private Sub UpdateHeight(ByVal node As Long)
         Dim h As Long = heights(smaller(node))
         If heights(larger(node)) > h Then h = heights(larger(node))
@@ -152,30 +155,36 @@ Failed:
         Return node
     End Function
 
-    Private Function InsertAt(ByVal node As Long, ByRef Item As T) As Long
-        If node = 0 Then Return Allocate(Item)
+    Private Function InsertAt(ByVal node As Long, ByRef Item As T, ByRef slot As Long) As Long
+        If node = 0 Then
+            slot = Allocate(Item)
+            Return slot
+        End If
         Dim direction As Long = CompareNode(Item, node)
         ' Recursion can resize the arrays. Get the new child before indexing again.
         Dim child As Long
         If direction < 0 Then
             child = smaller(node)
-            child = InsertAt(child, Item)
+            child = InsertAt(child, Item, slot)
             smaller(node) = child
         ElseIf direction > 0 Then
             child = larger(node)
-            child = InsertAt(child, Item)
+            child = InsertAt(child, Item, slot)
             larger(node) = child
         Else
+            slot = node
             Return node
         End If
         Return Balanced(node)
     End Function
+    ' END shared balance
 
     [Description("Insert unless a member compares equal. Return True only for a new member.")]
     Public Function Add(ByVal Item As T) As Boolean
         CheckWritable
         Dim beforeCount As Long = used
-        root = InsertAt(root, Item)
+        Dim slot As Long
+        root = InsertAt(root, Item, slot)
         Return used <> beforeCount
     End Function
 
@@ -190,6 +199,7 @@ Failed:
         Return False
     End Function
 
+    ' BEGIN shared deletion
     ' Remove the successor from its subtree without comparing again.
     Private Function DetachMin(ByVal node As Long, ByRef successor As Long) As Long
         If smaller(node) = 0 Then
@@ -224,6 +234,7 @@ Failed:
         End If
         Return Balanced(node)
     End Function
+    ' END shared deletion
 
     [Description("Remove the matching member. Return False if absent.")]
     Public Function Remove(ByVal Item As T) As Boolean

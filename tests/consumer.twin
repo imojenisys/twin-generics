@@ -108,6 +108,7 @@ Module MainModule
         TestOrder
         TestSets
         TestSortedSets
+        TestSortedDictionary
         Print #1, "PASS"
         Close #1
         Exit Sub

@@ -1,6 +1,6 @@
 # Compiler and package boundaries
 
-The 1.3 preview targets Betas 1046 and 1063 on Win32 and Win64.
+The 1.6 preview targets Betas 1046 and 1063 on Win32 and Win64.
 
 * Declare the receiving variable for an imported generic factory, for example `Dim count As Maybe(Of Long) = Some(Of Long)(42&)`. An inferred local can silently receive zero and HasValue False. Explicit factory arguments alone may still fail. A separate declaration of the same concrete type can mask the problem.
 * Use a named object array for [typed iteration](Guides/Enumeration.md). In the probes, objects in a temporary array returned directly to For Each survived beyond the procedure, including on normal completion.

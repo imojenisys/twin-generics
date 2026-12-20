@@ -1,20 +1,19 @@
 # Generics for twinBASIC
 
-Generics 1.5 adds Set and SortedSet alongside Stack, Queue, Dictionary, KeyValuePair,
+Generics 1.6 adds SortedDictionary alongside Set, SortedSet, Stack, Queue, Dictionary, KeyValuePair,
 List, Maybe, Result and TupleOf1 through TupleOf7. Import out/Generics.twinpack as a local package. It keeps
 the TWINSERV project identity of mansellan's Generics 1.0.0.0.
 
+[Roadmap](ROADMAP.md) and [changelog](Generics/CHANGELOG.md)
+
 ## User guides
 
-* [Getting started](docs/Getting-Started.md) and [generics for VB6 developers](docs/Understanding-Generics.md)
-* [Tuples](docs/Primitives/Tuples.md), [Maybe](docs/Primitives/Maybe.md) and [Result](docs/Primitives/Result.md)
-* [Set and set operations](docs/Collections/Set.md) and the [runnable demo](tests/SetDemo.twin)
-* [Sorted snapshots and SortedSet](docs/Collections/SortedSet.md) and the [employee demo](tests/SortedSetDemo.twin)
-* [Stack and Queue](docs/Collections/Stack-and-Queue.md) and the [runnable demo](tests/OrderDemo.twin)
-* [Dictionary](docs/Collections/Dictionary.md) and [KeyValuePair](docs/Primitives/KeyValuePair.md)
-* [Writing a dictionary hash function](docs/Guides/Hashing.md)
-* [List](docs/Collections/List.md), [comparison rules](docs/Guides/Equality-and-Comparison.md) and [working with objects](docs/Guides/Working-with-Objects.md)
-* [Enumeration](docs/Guides/Enumeration.md), [performance](docs/Guides/Performance.md) and [compiler limitations](docs/Compiler-Limitations.md)
+1. **Getting started** — [Your first project](docs/Getting-Started.md), [generics for VB6 developers](docs/Understanding-Generics.md), [List](docs/Collections/List.md) and [Dictionary](docs/Collections/Dictionary.md).
+2. **More collections** — [Stack and Queue](docs/Collections/Stack-and-Queue.md), [Set](docs/Collections/Set.md), [SortedSet](docs/Collections/SortedSet.md) and [SortedDictionary](docs/Collections/SortedDictionary.md).
+3. **Safer programming** — [Maybe](docs/Primitives/Maybe.md), [Result](docs/Primitives/Result.md), [Tuples](docs/Primitives/Tuples.md) and [KeyValuePair](docs/Primitives/KeyValuePair.md).
+4. **Advanced usage** — [Equality and comparison](docs/Guides/Equality-and-Comparison.md), [hash functions](docs/Guides/Hashing.md), [objects](docs/Guides/Working-with-Objects.md), [enumeration](docs/Guides/Enumeration.md), [performance](docs/Guides/Performance.md) and [compiler limitations](docs/Compiler-Limitations.md).
+
+Try the standalone demos for [set operations](tests/SetDemo.twin), [ordering employees](tests/SortedSetDemo.twin) and [dictionary key order](tests/SortedDictionaryDemo.twin).
 
 ## Dictionary(Of K, V) and KeyValuePair(Of K, V)
 

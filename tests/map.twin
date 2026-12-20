@@ -1,0 +1,153 @@
+[COMCreatable(False)]
+Public Class MapOrder
+    Implements ICompare(Of Long)
+    Public Target As SortedDictionary(Of Long, Long)
+    Public Calls As Long
+    Public Function Compare(ByVal a As Long, ByVal b As Long) As Long Implements ICompare(Of Long).Compare
+        Calls += 1
+        If Not Target Is Nothing Then Target.RemoveAll
+        If a = -99 Then Err.Raise 567
+        If a < b Then Return 1
+        If a > b Then Return -1
+        Return 0
+    End Function
+End Class
+
+Module MapTests
+    Public Sub TestSortedDictionary()
+        CheckMap
+        CheckMapTree
+        CheckMapObjects
+        If Alive <> 0 Then Err.Raise 1100
+    End Sub
+
+    Private Sub CheckMap()
+        Dim scores As New SortedDictionary(Of String, Long)
+        Dim keys() As String, items() As Long, pairs() As KeyValuePair(Of String, Long)
+        Dim pair As KeyValuePair(Of String, Long), n As Long
+        keys = scores.Keys()
+        items = scores.Items()
+        pairs = scores.Pairs()
+        scores.Add "Jo", 10&
+        scores("Ada") = 20&
+        scores("ada") = 5&
+        scores("Jo") = 11&
+        If scores.Count <> 3 Or scores("Jo") <> 11 Then Err.Raise 1101
+        If Not scores.TryGet("Ada", n) Then Err.Raise 1102
+        If scores.TryGet("Missing", n) Or n <> 20 Then Err.Raise 1103
+        On Error Resume Next
+        scores.Add "Jo", 90&
+        If Err.Number <> 457 Then GoTo Bad
+        Err.Clear
+        scores.Key("Jo") = "Ada"
+        If Err.Number <> 457 Then GoTo Bad
+        Err.Clear
+        scores.Remove "Missing"
+        If Err.Number <> 32811 Then GoTo Bad
+        Err.Clear
+        n = scores("Missing")
+        If Err.Number <> 32811 Then GoTo Bad
+        On Error GoTo 0
+        If scores("Jo") <> 11 Or scores.Count <> 3 Then Err.Raise 1104
+        scores.Key("Ada") = "zzz"
+        scores.Key("ada") = "Ab"
+        keys = scores.Keys()
+        items = scores.Items()
+        pairs = scores.Pairs()
+        If LBound(keys) <> 0 Or UBound(keys) <> 2 Then Err.Raise 1105
+        If keys(0) <> "Ab" Or keys(1) <> "Jo" Or keys(2) <> "zzz" Then Err.Raise 1106
+        If items(0) <> 5 Or items(1) <> 11 Or items(2) <> 20 Then Err.Raise 1107
+        n = 0
+        For Each pair In scores
+            If n = 0 Then scores.RemoveAll
+            If pair.Key <> keys(n) Or pairs(n).Value <> pair.Value Or pair.Value <> items(n) Then Err.Raise 1108
+            n += 1
+        Next
+        If n <> 3 Or scores.Count <> 0 Then Err.Raise 1109
+        Exit Sub
+Bad:
+        On Error GoTo 0
+        Err.Raise 1110
+    End Sub
+
+    Private Sub CheckMapTree()
+        Dim rule As New MapOrder
+        Dim tree As SortedDictionary(Of Long, Long) = New SortedDictionary(Of Long, Long)(rule)
+        Dim i As Long, k As Long, keys() As Long, items() As Long
+        For i = 0 To 1023
+            rule.Calls = 0
+            tree.Add i, i + 7
+            If rule.Calls > 16 Then Err.Raise 1111
+        Next
+        tree.Key(512&) = 2000&
+        If tree.Exists(512&) Or tree(2000&) <> 519 Then Err.Raise 1112
+        On Error Resume Next
+        tree.Key(2000&) = -99&
+        Dim failure As Long = Err.Number
+        On Error GoTo 0
+        If failure <> 567 Or tree(2000&) <> 519 Then Err.Raise 1113
+        tree.Key(2000&) = 512&
+        keys = tree.Keys()
+        items = tree.Items()
+        For i = 0 To 1023
+            If keys(i) <> 1023 - i Or items(i) <> keys(i) + 7 Then Err.Raise 1114
+            k = (i * 733) Mod 1024
+            If tree(k) <> k + 7 Then Err.Raise 1115
+            rule.Calls = 0
+            tree.Remove k
+            If rule.Calls > 16 Or tree.Count <> 1023 - i Then Err.Raise 1116
+        Next
+        For i = 1023 To 0 Step -1
+            tree(i) = i
+        Next
+        Set rule.Target = tree
+        On Error Resume Next
+        tree.Remove 0&
+        failure = Err.Number
+        On Error GoTo 0
+        Set rule.Target = Nothing
+        If failure <> 5 Or tree.Count <> 1024 Then Err.Raise 1117
+        tree.Remove 0&
+        tree.RemoveAll
+        If Not tree.SortOrder Is rule Then Err.Raise 1118
+    End Sub
+
+    Private Sub CheckMapObjects()
+        Dim rule As New EntryOrder
+        Dim tree As SortedDictionary(Of Entry, Entry) = New SortedDictionary(Of Entry, Entry)(rule)
+        Dim a As Entry, b As Entry, c As Entry, result As Entry
+        Set a = New Entry
+        Set b = New Entry
+        Set c = New Entry
+        a.Id = 1
+        b.Id = 1
+        c.Id = 2
+        Set tree(a) = c
+        If Not tree.TryGet(b, result) Then Err.Raise 1119
+        If Not result Is c Then Err.Raise 1120
+        Set result = Nothing
+        Set tree(b) = Nothing
+        Dim keys() As Entry
+        keys = tree.Keys()
+        If tree.Count <> 1 Or Not keys(0) Is a Then Err.Raise 1121
+        Erase keys
+        Set tree.Key(a) = b
+        Set a = Nothing
+        If Alive <> 2 Then Err.Raise 1122
+        If Not tree(b) Is Nothing Then Err.Raise 1123
+        Set tree(b) = c
+        Dim pairs() As KeyValuePair(Of Entry, Entry)
+        pairs = tree.Pairs()
+        tree.Remove b
+        Set b = Nothing
+        Set c = Nothing
+        If Alive <> 2 Then Err.Raise 1124
+        Erase pairs
+        If Alive <> 0 Then Err.Raise 1125
+        On Error Resume Next
+        Set tree = New SortedDictionary(Of Entry, Entry)
+        Dim failure As Long = Err.Number
+        On Error GoTo 0
+        If failure <> 5 Then Err.Raise 1126
+    End Sub
+End Module

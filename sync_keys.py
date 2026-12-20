@@ -28,6 +28,14 @@ def check_keys(write=False):
     updated = replace_block(updated, 'ordering', ordering.replace('List.Sort', 'SortedSet').replace('object list', 'object set'))
     save(tree, updated, write)
 
+    target = SOURCES / 'SortedDictionary.twin'
+    mapping = target.read_text()
+    for name in ('ordering', 'comparison', 'balance', 'deletion'):
+        routines = re.sub(r'\bT\b', 'K', block(updated, name))
+        routines = routines.replace('SortedSet', 'SortedDictionary').replace('object set', 'object key')
+        mapping = replace_block(mapping, name, routines)
+    save(target, mapping, write)
+
 
 def bounds(text, name):
     start = f"    ' BEGIN shared {name}\n"
