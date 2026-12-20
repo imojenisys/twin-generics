@@ -1,0 +1,248 @@
+[COMCreatable(False)]
+Public Class DigitRule
+    Implements IEqual(Of Long)
+    Implements ICompare(Of Long)
+    Public Fail As Boolean
+    Public Target As List(Of Long)
+
+    Public Function Equal(ByVal a As Long, ByVal b As Long) As Boolean Implements IEqual(Of Long).Equal
+        If Not Target Is Nothing Then Target.Clear
+        Return (a Mod 10) = (b Mod 10)
+    End Function
+
+    Public Function Compare(ByVal a As Long, ByVal b As Long) As Long Implements ICompare(Of Long).Compare
+        If Fail Then Err.Raise 567, "DigitRule", "Test error"
+        Return (a Mod 10) - (b Mod 10)
+    End Function
+End Class
+
+[COMCreatable(False)]
+Public Class Entry
+    Public Id As Long
+    [DefaultMember]
+    Public Property Get Unexpected() As Long
+        Err.Raise 598
+    End Property
+    Private Sub Class_Initialize()
+        Alive += 1
+    End Sub
+    Private Sub Class_Terminate()
+        Alive -= 1
+    End Sub
+End Class
+
+[COMCreatable(False)]
+Public Class EntryOrder
+    Implements ICompare(Of Entry)
+    Public Function Compare(ByVal a As Entry, ByVal b As Entry) As Long Implements ICompare(Of Entry).Compare
+        Return a.Id - b.Id
+    End Function
+End Class
+
+Module ListTests
+    Public Alive As Long
+
+    Public Sub TestLists()
+        TestStrings
+        TestNumbers
+        TestScalars
+        TestRules
+        TestObjects
+        If Alive <> 0 Then Err.Raise 599
+    End Sub
+
+    Private Sub TestStrings()
+        Dim names As New List(Of String)
+        Dim word As String, words As String
+        For Each word In names
+            Err.Raise 501
+        Next
+        If names.Count <> 0 Or names.Find("x") <> 0 Then Err.Raise 502
+        names.Add "last"
+        names.Add "first", Before:=1
+        names.Add "second", After:=1
+        If names.Count <> 3 Or names(1) <> "first" Or names.Item(2) <> "second" Or names(3) <> "last" Then Err.Raise 503
+        names(2) = "Alice"
+        names.Add "Alice"
+        If names.Find("Alice") <> 2 Or names.Contains("alice") Then Err.Raise 504
+        names.Remove names.Find("Alice")
+        If names.Find("Alice") <> 3 Then Err.Raise 505
+        Dim view() As String
+        view = names.Items()
+        If LBound(view) <> 0 Or UBound(view) <> 2 Then Err.Raise 506
+        names.Sort
+        If names(1) <> "Alice" Or view(0) <> "first" Then Err.Raise 507
+        For Each word In names
+            words = words & word
+            names.Clear
+        Next
+        If words <> "Alicefirstlast" Or names.Count <> 0 Then Err.Raise 508
+        names.Add "ok"
+        On Error Resume Next
+        names.Add "bad", Before:=1, After:=1
+        If Err.Number <> 5 Then GoTo BadError
+        Err.Clear
+        names.Remove 0
+        If Err.Number <> 9 Then GoTo BadError
+        Err.Clear
+        names.Add "bad", After:=2
+        If Err.Number <> 9 Then GoTo BadError
+        Err.Clear
+        word = names(0)
+        If Err.Number <> 9 Then GoTo BadError
+        Err.Clear
+        names(2) = "bad"
+        If Err.Number <> 9 Then GoTo BadError
+        On Error GoTo 0
+        If names.Count <> 1 Or names(1) <> "ok" Then Err.Raise 509
+        Exit Sub
+BadError:
+        On Error GoTo 0
+        Err.Raise 510
+    End Sub
+
+    Private Sub TestNumbers()
+        Dim numbers As New List(Of Long)
+        Dim i As Long, j As Long, pairs As Long
+        For i = 257 To 1 Step -1
+            numbers.Add i
+        Next
+        numbers.Sort
+        For i = 1 To 257
+            If numbers(i) <> i Then Err.Raise 511
+        Next
+        numbers.Add 258&
+        numbers.Remove 258
+        numbers.Clear
+        numbers.Add 1&
+        numbers.Add 2&
+        For Each i In numbers
+            For Each j In numbers
+                pairs += 1
+            Next
+        Next
+        If pairs <> 4 Then Err.Raise 512
+        Dim flags As New List(Of Boolean)
+        flags.Add True
+        flags.Add False
+        flags.Sort
+        If flags(1) Or Not flags(2) Then Err.Raise 513
+    End Sub
+
+    Private Sub TestScalars()
+        Dim values0 As New List(Of Byte)
+        values0.Add CByte(7)
+        values0.Add CByte(3)
+        values0.Sort
+        If values0(1) <> CByte(3) Or values0.Find(CByte(7)) <> 2 Then Err.Raise 550
+        Dim values1 As New List(Of Integer)
+        values1.Add CInt(7)
+        values1.Add CInt(3)
+        values1.Sort
+        If values1(1) <> CInt(3) Or values1.Find(CInt(7)) <> 2 Then Err.Raise 551
+        Dim values2 As New List(Of Single)
+        values2.Add CSng(7)
+        values2.Add CSng(3)
+        values2.Sort
+        If values2(1) <> CSng(3) Or values2.Find(CSng(7)) <> 2 Then Err.Raise 552
+        Dim values3 As New List(Of Double)
+        values3.Add CDbl(7)
+        values3.Add CDbl(3)
+        values3.Sort
+        If values3(1) <> CDbl(3) Or values3.Find(CDbl(7)) <> 2 Then Err.Raise 553
+        Dim values4 As New List(Of Currency)
+        values4.Add CCur(7)
+        values4.Add CCur(3)
+        values4.Sort
+        If values4(1) <> CCur(3) Or values4.Find(CCur(7)) <> 2 Then Err.Raise 554
+        Dim values5 As New List(Of Date)
+        values5.Add CDate(7)
+        values5.Add CDate(3)
+        values5.Sort
+        If values5(1) <> CDate(3) Or values5.Find(CDate(7)) <> 2 Then Err.Raise 555
+    End Sub
+
+    Private Sub TestRules()
+        Dim rule As New DigitRule
+        Dim numbers As List(Of Long) = New List(Of Long)(SortOrder:=rule)
+        numbers.Add 32&
+        numbers.Add 21&
+        numbers.Add 11&
+        If numbers.Contains(41&) Then Err.Raise 521
+        rule.Fail = True
+        On Error Resume Next
+        numbers.Sort
+        Dim failure As Long = Err.Number
+        On Error GoTo 0
+        If failure <> 567 Or numbers(1) <> 32 Then Err.Raise 522
+        rule.Fail = False
+        numbers.Sort
+        If numbers(1) <> 21 Or numbers(2) <> 11 Or numbers(3) <> 32 Then Err.Raise 523
+        Dim matches As List(Of Long) = New List(Of Long)(EqualityRule:=rule)
+        matches.Add 21&
+        matches.Add 12&
+        If matches.Find(11&) <> 1 Or Not matches.Contains(41&) Then Err.Raise 524
+        Set rule.Target = matches
+        On Error Resume Next
+        Dim ignored As Long
+        ignored = matches.Find(11&)
+        failure = Err.Number
+        On Error GoTo 0
+        Set rule.Target = Nothing
+        If failure <> 5 Or matches.Count <> 2 Then Err.Raise 526
+        matches.Sort
+        If matches(1) <> 12 Then Err.Raise 525
+    End Sub
+
+    Private Sub TestObjects()
+        Dim order As New EntryOrder
+        Dim refs As List(Of Entry) = New List(Of Entry)(SortOrder:=order)
+        Dim a As Entry, b As Entry, obj As Entry
+        Set a = New Entry
+        Set b = New Entry
+        a.Id = 2
+        b.Id = 1
+        refs.Add a
+        refs.Add obj
+        If refs.Find(obj) <> 2 Or refs.Find(b) <> 0 Then Err.Raise 531
+        Dim seen As Long
+        For Each obj In refs
+            seen += 1
+            If seen = 1 And (Not obj Is a) Then Err.Raise 537
+            If seen = 2 And (Not obj Is Nothing) Then Err.Raise 538
+        Next
+        If seen <> 2 Then Err.Raise 539
+        Set obj = Nothing
+        Set refs(2) = b
+        refs.Sort
+        If Not refs(1) Is b Then Err.Raise 532
+        Dim view() As Entry
+        view = refs.Items()
+        If Not view(1) Is a Then Err.Raise 533
+        Erase view
+        Set a = Nothing
+        Set b = Nothing
+        For Each obj In refs
+            If obj.Id <> 1 Then Err.Raise 534
+            refs.Clear
+            If Alive <> 2 Then Err.Raise 535
+            Exit For
+        Next
+        Set obj = Nothing
+        If Alive <> 0 Then Err.Raise 536
+        Dim plain As New List(Of Entry)
+        Set a = New Entry
+        plain.Add a
+        plain.Add a
+        Set a = Nothing
+        On Error Resume Next
+        plain.Sort
+        Dim failure As Long = Err.Number
+        On Error GoTo 0
+        If failure <> 5 Then Err.Raise 540
+        plain.Remove 1
+        If Alive <> 1 Then Err.Raise 541
+        plain.Remove 1
+        If Alive <> 0 Then Err.Raise 542
+    End Sub
+End Module

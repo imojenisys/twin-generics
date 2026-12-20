@@ -4,16 +4,19 @@
 ' Represents a 1-tuple, or singleton.
 ' T1: The type of the tuple's only component.
 [COMCreatable(False)]
+[Description("Read-only tuple with 1 typed item.")]
 Public Class TupleOf1(Of T1)
 
     Private _item1 As T1
 
     ' Initializes a new instance of the TupleOf1 class.
+    [Description("Supply each item in declaration order.")]
     Public Sub New(item1 As T1)
         _item1 = item1
     End Sub
 
     ' Gets the value of the Tuple's single component.
+    [Description("Return the value supplied for item 1.")]
     Public Property Get Item1() As T1
         Return _item1
     End Property
@@ -24,23 +27,27 @@ End Class
 ' T1: The type of the tuple's first component.
 ' T2: The type of the tuple's second component.
 [COMCreatable(False)]
+[Description("Read-only tuple with 2 typed items.")]
 Public Class TupleOf2(Of T1, T2)
 
     Private _item1 As T1
     Private _item2 As T2
 
     ' Initializes a new instance of the TupleOf2 class.
+    [Description("Supply each item in declaration order.")]
     Public Sub New(item1 As T1, item2 As T2)
         _item1 = item1
         _item2 = item2
     End Sub
 
     ' Gets the value of the tuple's first component.
+    [Description("Return the value supplied for item 1.")]
     Public Property Get Item1() As T1
         Return _item1
     End Property
 
     ' Gets the value of the tuple's second component.
+    [Description("Return the value supplied for item 2.")]
     Public Property Get Item2() As T2
         Return _item2
     End Property
@@ -52,6 +59,7 @@ End Class
 ' T2: The type of the tuple's second component.
 ' T3: The type of the tuple's third component.
 [COMCreatable(False)]
+[Description("Read-only tuple with 3 typed items.")]
 Public Class TupleOf3(Of T1, T2, T3)
 
     Private _item1 As T1
@@ -59,6 +67,7 @@ Public Class TupleOf3(Of T1, T2, T3)
     Private _item3 As T3
 
     ' Initializes a new instance of the TupleOf3 class.
+    [Description("Supply each item in declaration order.")]
     Public Sub New(item1 As T1, item2 As T2, item3 As T3)
         _item1 = item1
         _item2 = item2
@@ -66,16 +75,19 @@ Public Class TupleOf3(Of T1, T2, T3)
     End Sub
 
     ' Gets the value of the tuple's first component.
+    [Description("Return the value supplied for item 1.")]
     Public Property Get Item1() As T1
         Return _item1
     End Property
 
     ' Gets the value of the tuple's second component.
+    [Description("Return the value supplied for item 2.")]
     Public Property Get Item2() As T2
         Return _item2
     End Property
 
     ' Gets the value of the tuple's third component.
+    [Description("Return the value supplied for item 3.")]
     Public Property Get Item3() As T3
         Return _item3
     End Property
@@ -88,6 +100,7 @@ End Class
 ' T3: The type of the tuple's third component.
 ' T4: The type of the tuple's fourth component.
 [COMCreatable(False)]
+[Description("Read-only tuple with 4 typed items.")]
 Public Class TupleOf4(Of T1, T2, T3, T4)
 
     Private _item1 As T1
@@ -96,6 +109,7 @@ Public Class TupleOf4(Of T1, T2, T3, T4)
     Private _item4 As T4
 
     ' Initializes a new instance of the TupleOf4 class.
+    [Description("Supply each item in declaration order.")]
     Public Sub New(item1 As T1, item2 As T2, item3 As T3, item4 As T4)
         _item1 = item1
         _item2 = item2
@@ -104,21 +118,25 @@ Public Class TupleOf4(Of T1, T2, T3, T4)
     End Sub
 
     ' Gets the value of the tuple's first component.
+    [Description("Return the value supplied for item 1.")]
     Public Property Get Item1() As T1
         Return _item1
     End Property
 
     ' Gets the value of the tuple's second component.
+    [Description("Return the value supplied for item 2.")]
     Public Property Get Item2() As T2
         Return _item2
     End Property
 
     ' Gets the value of the tuple's third component.
+    [Description("Return the value supplied for item 3.")]
     Public Property Get Item3() As T3
         Return _item3
     End Property
 
     ' Gets the value of the tuple's fourth component.
+    [Description("Return the value supplied for item 4.")]
     Public Property Get Item4() As T4
         Return _item4
     End Property
@@ -132,6 +150,7 @@ End Class
 ' T4: The type of the tuple's fourth component.
 ' T5: The type of the tuple's fifth component.
 [COMCreatable(False)]
+[Description("Read-only tuple with 5 typed items.")]
 Public Class TupleOf5(Of T1, T2, T3, T4, T5)
 
     Private _item1 As T1
@@ -141,6 +160,7 @@ Public Class TupleOf5(Of T1, T2, T3, T4, T5)
     Private _item5 As T5
 
     ' Initializes a new instance of the TupleOf5 class.
+    [Description("Supply each item in declaration order.")]
     Public Sub New(item1 As T1, item2 As T2, item3 As T3, item4 As T4, item5 As T5)
         _item1 = item1
         _item2 = item2
@@ -150,26 +170,31 @@ Public Class TupleOf5(Of T1, T2, T3, T4, T5)
     End Sub
 
     ' Gets the value of the tuple's first component.
+    [Description("Return the value supplied for item 1.")]
     Public Property Get Item1() As T1
         Return _item1
     End Property
 
     ' Gets the value of the tuple's second component.
+    [Description("Return the value supplied for item 2.")]
     Public Property Get Item2() As T2
         Return _item2
     End Property
 
     ' Gets the value of the tuple's third component.
+    [Description("Return the value supplied for item 3.")]
     Public Property Get Item3() As T3
         Return _item3
     End Property
 
     ' Gets the value of the tuple's fourth component.
+    [Description("Return the value supplied for item 4.")]
     Public Property Get Item4() As T4
         Return _item4
     End Property
 
     ' Gets the value of the tuple's fifth component.
+    [Description("Return the value supplied for item 5.")]
     Public Property Get Item5() As T5
         Return _item5
     End Property
@@ -184,6 +209,7 @@ End Class
 ' T5: The type of the tuple's fifth component.
 ' T6: The type of the tuple's sixth component.
 [COMCreatable(False)]
+[Description("Read-only tuple with 6 typed items.")]
 Public Class TupleOf6(Of T1, T2, T3, T4, T5, T6)
 
     Private _item1 As T1
@@ -194,6 +220,7 @@ Public Class TupleOf6(Of T1, T2, T3, T4, T5, T6)
     Private _item6 As T6
 
     ' Initializes a new instance of the TupleOf5 class.
+    [Description("Supply each item in declaration order.")]
     Public Sub New(item1 As T1, item2 As T2, item3 As T3, item4 As T4, item5 As T5, item6 As T6)
         _item1 = item1
         _item2 = item2
@@ -204,31 +231,37 @@ Public Class TupleOf6(Of T1, T2, T3, T4, T5, T6)
     End Sub
 
     ' Gets the value of the tuple's first component.
+    [Description("Return the value supplied for item 1.")]
     Public Property Get Item1() As T1
         Return _item1
     End Property
 
     ' Gets the value of the tuple's second component.
+    [Description("Return the value supplied for item 2.")]
     Public Property Get Item2() As T2
         Return _item2
     End Property
 
     ' Gets the value of the tuple's third component.
+    [Description("Return the value supplied for item 3.")]
     Public Property Get Item3() As T3
         Return _item3
     End Property
 
     ' Gets the value of the tuple's fourth component.
+    [Description("Return the value supplied for item 4.")]
     Public Property Get Item4() As T4
         Return _item4
     End Property
 
     ' Gets the value of the tuple's fifth component.
+    [Description("Return the value supplied for item 5.")]
     Public Property Get Item5() As T5
         Return _item5
     End Property
 
     ' Gets the value of the tuple's sixth component.
+    [Description("Return the value supplied for item 6.")]
     Public Property Get Item6() As T6
         Return _item6
     End Property
@@ -244,6 +277,7 @@ End Class
 ' T6: The type of the tuple's sixth component.
 ' T7: The type of the tuple's seventh component.
 [COMCreatable(False)]
+[Description("Read-only tuple with 7 typed items.")]
 Public Class TupleOf7(Of T1, T2, T3, T4, T5, T6, T7)
 
     Private _item1 As T1
@@ -255,6 +289,7 @@ Public Class TupleOf7(Of T1, T2, T3, T4, T5, T6, T7)
     Private _item7 As T7
 
     ' Initializes a new instance of the TupleOf5 class.
+    [Description("Supply each item in declaration order.")]
     Public Sub New(item1 As T1, item2 As T2, item3 As T3, item4 As T4, item5 As T5, item6 As T6, item7 As T7)
         _item1 = item1
         _item2 = item2
@@ -266,36 +301,43 @@ Public Class TupleOf7(Of T1, T2, T3, T4, T5, T6, T7)
     End Sub
 
     ' Gets the value of the tuple's first component.
+    [Description("Return the value supplied for item 1.")]
     Public Property Get Item1() As T1
         Return _item1
     End Property
 
     ' Gets the value of the tuple's second component.
+    [Description("Return the value supplied for item 2.")]
     Public Property Get Item2() As T2
         Return _item2
     End Property
 
     ' Gets the value of the tuple's third component.
+    [Description("Return the value supplied for item 3.")]
     Public Property Get Item3() As T3
         Return _item3
     End Property
 
     ' Gets the value of the tuple's fourth component.
+    [Description("Return the value supplied for item 4.")]
     Public Property Get Item4() As T4
         Return _item4
     End Property
 
     ' Gets the value of the tuple's fifth component.
+    [Description("Return the value supplied for item 5.")]
     Public Property Get Item5() As T5
         Return _item5
     End Property
 
     ' Gets the value of the tuple's sixth component.
+    [Description("Return the value supplied for item 6.")]
     Public Property Get Item6() As T6
         Return _item6
     End Property
 
     ' Gets the value of the tuple's seventh component.
+    [Description("Return the value supplied for item 7.")]
     Public Property Get Item7() As T7
         Return _item7
     End Property

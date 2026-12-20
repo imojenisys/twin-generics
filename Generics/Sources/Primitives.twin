@@ -1,22 +1,27 @@
 [COMCreatable(False)]
+[Description("An optional value. Use Some or None to construct it.")]
 Public Class Maybe(Of T)
     Private present As Boolean
     Private payload As T
 
+    [Description("Use Some for a present value or None for an absent value.")]
     Public Sub New(ByVal hasItem As Boolean, ByVal item As T)
         present = hasItem
         If present Then payload = item
     End Sub
 
+    [Description("True for a present value, including zero, False or an empty string.")]
     Public Property Get HasValue() As Boolean
         Return present
     End Property
 
+    [Description("Copy a present value to dest. Return False and leave dest unchanged when empty.")]
     Public Function TryGet(ByRef dest As T) As Boolean
         If present Then dest = payload
         Return present
     End Function
 
+    [Description("Return the stored value. Raises MissingValue when empty.")]
     Public Property Get Value() As T
         If Not present Then Err.Raise MissingValue, "Generics.Maybe.Value", "Maybe has no value."
         Return payload
@@ -24,11 +29,13 @@ Public Class Maybe(Of T)
 End Class
 
 [COMCreatable(False)]
+[Description("A success value or a failure reason. Use Success or Failure to construct it.")]
 Public Class Result(Of T, E)
     Private ok As Boolean
     Private payload As T
     Private reason As E
 
+    [Description("Use Success for a value or Failure for a reason.")]
     Public Sub New(ByVal success As Boolean, ByVal item As T, ByVal problem As E)
         ok = success
         If ok Then
@@ -38,50 +45,63 @@ Public Class Result(Of T, E)
         End If
     End Sub
 
+    [Description("True when Value is available. Otherwise read ErrorValue.")]
     Public Property Get IsSuccess() As Boolean
         Return ok
     End Property
 
+    [Description("Copy a successful value to dest. On failure return False without changing dest.")]
     Public Function TryGetValue(ByRef dest As T) As Boolean
         If ok Then dest = payload
         Return ok
     End Function
 
+    [Description("Copy a failure reason to dest. On success return False without changing dest.")]
     Public Function TryGetError(ByRef dest As E) As Boolean
         If Not ok Then dest = reason
         Return Not ok
     End Function
 
+    [Description("Return the success value. Raises FailedResult on failure.")]
     Public Property Get Value() As T
         If Not ok Then Err.Raise FailedResult, "Generics.Result.Value", "Result is a failure."
         Return payload
     End Property
 
+    [Description("Return the failure reason. Raises SuccessfulResult on success.")]
     Public Property Get ErrorValue() As E
         If ok Then Err.Raise SuccessfulResult, "Generics.Result.ErrorValue", "Result is a success."
         Return reason
     End Property
 End Class
 
+[Description("Typed factories and error constants for Maybe and Result.")]
 Public Module Primitives
+    [Description("Raised when reading Value from an empty Maybe.")]
     Public Const MissingValue As Long = vbObjectError + 1001
+    [Description("Raised when reading Value from a failed Result.")]
     Public Const FailedResult As Long = vbObjectError + 1002
+    [Description("Raised when reading ErrorValue from a successful Result.")]
     Public Const SuccessfulResult As Long = vbObjectError + 1003
 
+    [Description("Create a present Maybe. Declare the receiving variable As Maybe(Of T).")]
     Public Function Some(Of T)(ByVal item As T) As Maybe(Of T)
         Return New Maybe(Of T)(True, item)
     End Function
 
+    [Description("Create an empty Maybe. Declare the receiving variable As Maybe(Of T).")]
     Public Function None(Of T)() As Maybe(Of T)
         Dim unused As T
         Return New Maybe(Of T)(False, unused)
     End Function
 
+    [Description("Create a successful result. Declare the receiving variable As Result(Of T, E).")]
     Public Function Success(Of T, E)(ByVal item As T) As Result(Of T, E)
         Dim unused As E
         Return New Result(Of T, E)(True, item, unused)
     End Function
 
+    [Description("Create a failed result. Declare the receiving variable As Result(Of T, E).")]
     Public Function Failure(Of T, E)(ByVal problem As E) As Result(Of T, E)
         Dim unused As T
         Return New Result(Of T, E)(False, unused, problem)

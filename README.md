@@ -1,61 +1,39 @@
 # Generics for twinBASIC
 
-Generics 1.1 adds read-only Maybe and Result classes to the original TupleOf1
-through TupleOf7. Import out/Generics.twinpack as a local package. It keeps
+Generics 1.2 adds List(Of T) alongside Maybe, Result and TupleOf1 through
+TupleOf7. Import out/Generics.twinpack as a local package. It keeps
 the TWINSERV project identity of mansellan's Generics 1.0.0.0.
 
+## User guides
+
+* [Getting started](docs/Getting-Started.md) and [generics for VB6 developers](docs/Understanding-Generics.md)
+* [Tuples](docs/Primitives/Tuples.md), [Maybe](docs/Primitives/Maybe.md) and [Result](docs/Primitives/Result.md)
+* [List](docs/Collections/List.md), [comparison rules](docs/Guides/Equality-and-Comparison.md) and [working with objects](docs/Guides/Working-with-Objects.md)
+* [Enumeration](docs/Guides/Enumeration.md), [performance](docs/Guides/Performance.md) and [compiler limitations](docs/Compiler-Limitations.md)
+
+## List(Of T)
+
+A mutable, unkeyed list with one-based positions. The default Item member
+supports both reading and assignment. Use Set for an object reference.
+
 ~~~vb
-Dim port As Maybe(Of Long) = Some(Of Long)(0)
-Dim fallback As Maybe(Of Long) = None(Of Long)()
-Dim n As Long
-If port.TryGet(n) Then Debug.Print n
-If Not fallback.HasValue Then Debug.Print "No setting"
-
-Dim parsed As Result(Of Long, String) = Success(Of Long, String)(443)
-Dim invalid As Result(Of Long, String) = Failure(Of Long, String)("Bad port")
-Dim message As String
-If parsed.IsSuccess Then Debug.Print parsed.Value
-If invalid.TryGetError(message) Then Debug.Print message
-
-Dim pair As TupleOf2(Of String, Long) = New TupleOf2(Of String, Long)("port", 443&)
-Debug.Print pair.Item1, pair.Item2
+Dim names As New List(Of String)
+names.Add "Bob"
+names.Add "Ada", Before:=1
+names.Add "Carol", After:=2
+names(2) = "Alice"
+Dim position As Long = names.Find("Carol")
+If position <> 0 Then names.Remove position
+names.Sort
+Dim word As String
+For Each word In names
+    Debug.Print word
+Next
 ~~~
-
-### Declare the receiving variable explicitly
-
-On Beta 1046 and 1063, an imported generic factory can compile and silently
-return default values when the receiving variable uses type inference.
-For example, in an otherwise empty consumer, `Dim port = Some(42&)` can
-produce zero and a false HasValue. Using `As Any` or writing the factory's
-type arguments alone can still leave the result incorrect.
-
-Use `Dim port As Maybe(Of Long) = Some(Of Long)(42&)` and declare both
-type arguments on a Result variable, as in the example above. An unrelated
-declaration of the same concrete type can mask the problem.
-
-### Reading values
-
-A Maybe is either Some or None.
-Zero, False and the empty string can all be present. Nothing is an uninitialised
-object reference. Use None to create a valid empty Maybe.
-
-TryGet, TryGetValue and TryGetError return False on the wrong branch and leave
-the destination untouched. Direct access raises these errors.
-
-| Expression | Condition | Constant | Number |
-| --- | --- | --- | --- |
-| Maybe.Value | None | MissingValue | vbObjectError + 1001 |
-| Result.Value | Failure | FailedResult | vbObjectError + 1002 |
-| Result.ErrorValue | Success | SuccessfulResult | vbObjectError + 1003 |
-
-The first release targets Boolean, Byte, Integer, Long, Single, Double,
-Currency, Date and String. Object payloads, nested primitives, arrays and
-user-defined types are outside the tested contract. Object support needs
-reference lifetime tests before it can be promised.
 
 ## Build and verify
 
-On Windows use Python 3, twinBASIC Beta 1046 and a compiled tblaunch 46.1.
+On Windows use Python 3, twinBASIC Beta 1046 or 1063 and a compiled tblaunch 46.1.
 Give --ide the directory containing twinBASIC.exe and the projects folder.
 
 ~~~powershell
