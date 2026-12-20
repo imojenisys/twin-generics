@@ -105,6 +105,7 @@ Module MainModule
         On Error GoTo CollectionFailed
         TestLists
         TestDictionaries
+        TestOrder
         Print #1, "PASS"
         Close #1
         Exit Sub

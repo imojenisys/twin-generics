@@ -1,0 +1,16 @@
+Module MainModule
+    Public Sub Main()
+        Dim undo As New Stack(Of String)
+        Dim pending As New Queue(Of String)
+        undo.Push "first"
+        undo.Push "second"
+        pending.Enqueue "first"
+        pending.Enqueue "second"
+        Dim lastAction As String = undo.Pop()
+        Dim nextJob As String = pending.Dequeue()
+        Debug.Print lastAction, nextJob
+        Open "demo.txt" For Output As #1
+        Print #1, lastAction & " " & nextJob
+        Close #1
+    End Sub
+End Module
