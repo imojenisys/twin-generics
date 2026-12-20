@@ -32,6 +32,7 @@ Include hardening, documentation and compatibility checks in every major release
 
 - PriorityQueue(Of T, P) for scheduling and other priority-driven work.
 - Deque(Of T) for efficient operations at both ends. Investigate reuse of Queue's circular buffer.
+- **Bag(Of T)** for counting repeated values. Track total and distinct counts, support quantity changes and multiset operations. Decide enumeration semantics before implementation.
 - **Lookup(Of K, V)** would index multiple values per key. Probe a typed builder that accepts explicit key/value pairs and produces independent read-only Grouping(Of K, V) instances. This avoids a dependency on generic delegates. Count would count distinct keys, Exists would test a key and default Item would return an empty iterable group for a missing key. Preserve duplicate values and input order within groups. Test that later builder changes cannot affect existing results and that object references are released. A future ToLookup query could use the same result type. See [ILookup](https://learn.microsoft.com/en-us/dotnet/api/system.linq.ilookup-2) and [ToLookup](https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.tolookup).
 - **LinkedList(Of T)** remains a candidate. It needs a concrete use case for stable node handles and an ownership design that avoids COM reference cycles.
 
