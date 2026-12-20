@@ -1,0 +1,39 @@
+[COMCreatable(False)]
+Class ProbeList(Of T)
+    Private dataItems() As T
+    Private used As Long
+    Private capacity As Long
+    Public Sub Add(ByVal v As T)
+        If used = capacity Then
+            If capacity = 0 Then capacity = 2 Else capacity = capacity * 2
+            ReDim Preserve dataItems(0 To capacity - 1)
+        End If
+        dataItems(used) = v
+        used = used + 1
+    End Sub
+    [DefaultMember]
+    Public Function GetAt(ByVal idx As Long) As T
+        Return dataItems(idx)
+    End Function
+End Class
+Module MainModule
+    Public Sub Main()
+        Dim nums As New ProbeList(Of Long)
+        Dim words As New ProbeList(Of String)
+        Dim i As Long
+        Open "probe.txt" For Output As #1
+        For i = 0 To 999
+            nums.Add i * 3
+            words.Add "item-" & CStr(i)
+        Next
+        For i = 0 To 999
+            If nums(i) <> i * 3 Or words(i) <> "item-" & CStr(i) Then
+                Print #1, "FAIL", i
+                Close #1
+                Exit Sub
+            End If
+        Next
+        Print #1, "PASS", nums(999), words(999)
+        Close #1
+    End Sub
+End Module
