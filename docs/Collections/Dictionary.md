@@ -68,6 +68,8 @@ before inserting for case-insensitive comparison. Assigning a mode on a
 non-empty dictionary, with non-string keys, with a custom rule or with
 an unsupported mode raises error 5.
 
+See [Writing a dictionary hash function](../Guides/Hashing.md) for a tested key rule that ignores trailing spaces in part numbers.
+
 The optional KeyRule constructor argument accepts IKeyRule(Of K).
 Implement Hash(ByVal Key As K) As Long and Equal(ByVal First As K,
 ByVal Second As K) As Boolean. Equal keys must have equal hashes. Keep

@@ -2,7 +2,7 @@
 
 Run python build.py --ide "C:\path\to\twinBASIC" from the repository root.
 The consumer, list and dictionary test modules run together against the exported twinPack.
-ListDemo and DictionaryDemo each check an example in isolation.
+ListDemo, DictionaryDemo and HashDemo each check an example in isolation.
 Use --output to keep builds from different compilers in separate directories.
 
 # Generic compiler probes
