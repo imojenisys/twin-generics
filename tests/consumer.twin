@@ -1,0 +1,112 @@
+Module MainModule
+    Public Sub Main()
+        Open "probe.txt" For Output As #1
+        Dim t1 As TupleOf1(Of String) = New TupleOf1(Of String)("item1")
+        If t1.Item1 <> "item1" Then GoTo Failed
+        Dim t2 As TupleOf2(Of String, Long) = New TupleOf2(Of String, Long)("item1", 2&)
+        If t2.Item1 <> "item1" Then GoTo Failed
+        If t2.Item2 <> 2& Then GoTo Failed
+        Dim t3 As TupleOf3(Of String, Long, String) = New TupleOf3(Of String, Long, String)("item1", 2&, "item3")
+        If t3.Item1 <> "item1" Then GoTo Failed
+        If t3.Item2 <> 2& Then GoTo Failed
+        If t3.Item3 <> "item3" Then GoTo Failed
+        Dim t4 As TupleOf4(Of String, Long, String, Long) = New TupleOf4(Of String, Long, String, Long)("item1", 2&, "item3", 4&)
+        If t4.Item1 <> "item1" Then GoTo Failed
+        If t4.Item2 <> 2& Then GoTo Failed
+        If t4.Item3 <> "item3" Then GoTo Failed
+        If t4.Item4 <> 4& Then GoTo Failed
+        Dim t5 As TupleOf5(Of String, Long, String, Long, String) = New TupleOf5(Of String, Long, String, Long, String)("item1", 2&, "item3", 4&, "item5")
+        If t5.Item1 <> "item1" Then GoTo Failed
+        If t5.Item2 <> 2& Then GoTo Failed
+        If t5.Item3 <> "item3" Then GoTo Failed
+        If t5.Item4 <> 4& Then GoTo Failed
+        If t5.Item5 <> "item5" Then GoTo Failed
+        Dim t6 As TupleOf6(Of String, Long, String, Long, String, Long) = New TupleOf6(Of String, Long, String, Long, String, Long)("item1", 2&, "item3", 4&, "item5", 6&)
+        If t6.Item1 <> "item1" Then GoTo Failed
+        If t6.Item2 <> 2& Then GoTo Failed
+        If t6.Item3 <> "item3" Then GoTo Failed
+        If t6.Item4 <> 4& Then GoTo Failed
+        If t6.Item5 <> "item5" Then GoTo Failed
+        If t6.Item6 <> 6& Then GoTo Failed
+        Dim t7 As TupleOf7(Of String, Long, String, Long, String, Long, String) = New TupleOf7(Of String, Long, String, Long, String, Long, String)("item1", 2&, "item3", 4&, "item5", 6&, "item7")
+        If t7.Item1 <> "item1" Then GoTo Failed
+        If t7.Item2 <> 2& Then GoTo Failed
+        If t7.Item3 <> "item3" Then GoTo Failed
+        If t7.Item4 <> 4& Then GoTo Failed
+        If t7.Item5 <> "item5" Then GoTo Failed
+        If t7.Item6 <> 6& Then GoTo Failed
+        If t7.Item7 <> "item7" Then GoTo Failed
+        Dim m0 As Maybe(Of Boolean) = Some(Of Boolean)(False)
+        If Not m0.HasValue Or m0.Value <> (False) Then GoTo Failed
+        Dim r0 As Result(Of Boolean, Long) = Success(Of Boolean, Long)(False)
+        If Not r0.IsSuccess Or r0.Value <> (False) Then GoTo Failed
+        Dim m1 As Maybe(Of Byte) = Some(Of Byte)(CByte(255))
+        If Not m1.HasValue Or m1.Value <> (CByte(255)) Then GoTo Failed
+        Dim r1 As Result(Of Byte, Long) = Success(Of Byte, Long)(CByte(255))
+        If Not r1.IsSuccess Or r1.Value <> (CByte(255)) Then GoTo Failed
+        Dim m2 As Maybe(Of Integer) = Some(Of Integer)(CInt(-42))
+        If Not m2.HasValue Or m2.Value <> (CInt(-42)) Then GoTo Failed
+        Dim r2 As Result(Of Integer, Long) = Success(Of Integer, Long)(CInt(-42))
+        If Not r2.IsSuccess Or r2.Value <> (CInt(-42)) Then GoTo Failed
+        Dim m3 As Maybe(Of Long) = Some(Of Long)(-123456&)
+        If Not m3.HasValue Or m3.Value <> (-123456&) Then GoTo Failed
+        Dim r3 As Result(Of Long, Long) = Success(Of Long, Long)(-123456&)
+        If Not r3.IsSuccess Or r3.Value <> (-123456&) Then GoTo Failed
+        Dim m4 As Maybe(Of Single) = Some(Of Single)(1.25!)
+        If Not m4.HasValue Or m4.Value <> (1.25!) Then GoTo Failed
+        Dim r4 As Result(Of Single, Long) = Success(Of Single, Long)(1.25!)
+        If Not r4.IsSuccess Or r4.Value <> (1.25!) Then GoTo Failed
+        Dim m5 As Maybe(Of Double) = Some(Of Double)(-2.5#)
+        If Not m5.HasValue Or m5.Value <> (-2.5#) Then GoTo Failed
+        Dim r5 As Result(Of Double, Long) = Success(Of Double, Long)(-2.5#)
+        If Not r5.IsSuccess Or r5.Value <> (-2.5#) Then GoTo Failed
+        Dim m6 As Maybe(Of Currency) = Some(Of Currency)(19.75@)
+        If Not m6.HasValue Or m6.Value <> (19.75@) Then GoTo Failed
+        Dim r6 As Result(Of Currency, Long) = Success(Of Currency, Long)(19.75@)
+        If Not r6.IsSuccess Or r6.Value <> (19.75@) Then GoTo Failed
+        Dim m7 As Maybe(Of Date) = Some(Of Date)(#1/2/2020#)
+        If Not m7.HasValue Or m7.Value <> (#1/2/2020#) Then GoTo Failed
+        Dim r7 As Result(Of Date, Long) = Success(Of Date, Long)(#1/2/2020#)
+        If Not r7.IsSuccess Or r7.Value <> (#1/2/2020#) Then GoTo Failed
+        Dim m8 As Maybe(Of String) = Some(Of String)("")
+        If Not m8.HasValue Or m8.Value <> ("") Then GoTo Failed
+        Dim r8 As Result(Of String, Long) = Success(Of String, Long)("")
+        If Not r8.IsSuccess Or r8.Value <> ("") Then GoTo Failed
+        Dim m9 As Maybe(Of String) = Some(Of String)("a" & Chr$(0) & "b")
+        If Not m9.HasValue Or m9.Value <> ("a" & Chr$(0) & "b") Then GoTo Failed
+        Dim r9 As Result(Of String, Long) = Success(Of String, Long)("a" & Chr$(0) & "b")
+        If Not r9.IsSuccess Or r9.Value <> ("a" & Chr$(0) & "b") Then GoTo Failed
+        Dim missing As Maybe(Of String) = None(Of String)()
+        Dim zeroError As Result(Of String, Long) = Failure(Of String, Long)(0)
+        If missing.HasValue Or zeroError.IsSuccess Or zeroError.ErrorValue <> 0 Then GoTo Failed
+        Dim a As Maybe(Of Long) = Some(Of Long)(0)
+        Dim b As Maybe(Of Long) = None(Of Long)()
+        Dim good As Result(Of Long, String) = Success(Of Long, String)(42)
+        Dim bad As Result(Of Long, String) = Failure(Of Long, String)("bad")
+        Dim n As Long, s As String
+        If Not a.HasValue Or b.HasValue Or Not good.IsSuccess Or bad.IsSuccess Then GoTo Failed
+        If Not a.TryGet(n) Or n <> 0 Or a.Value <> 0 Then GoTo Failed
+        n = 99
+        If b.TryGet(n) Or n <> 99 Then GoTo Failed
+        If Not good.TryGetValue(n) Or n <> 42 Or good.Value <> 42 Then GoTo Failed
+        If bad.TryGetValue(n) Or n <> 42 Then GoTo Failed
+        If Not bad.TryGetError(s) Or s <> "bad" Or bad.ErrorValue <> "bad" Then GoTo Failed
+        If good.TryGetError(s) Or s <> "bad" Then GoTo Failed
+        On Error Resume Next
+        n = b.Value
+        If Err.Number <> vbObjectError + 1001 Then GoTo Failed
+        Err.Clear
+        n = bad.Value
+        If Err.Number <> vbObjectError + 1002 Then GoTo Failed
+        Err.Clear
+        s = good.ErrorValue
+        If Err.Number <> vbObjectError + 1003 Then GoTo Failed
+        On Error GoTo 0
+        Print #1, "PASS"
+        Close #1
+        Exit Sub
+Failed:
+        Print #1, "FAIL"
+        Close #1
+    End Sub
+End Module

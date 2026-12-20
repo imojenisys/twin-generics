@@ -1,0 +1,89 @@
+[COMCreatable(False)]
+Public Class Maybe(Of T)
+    Private present As Boolean
+    Private payload As T
+
+    Public Sub New(ByVal hasItem As Boolean, ByVal item As T)
+        present = hasItem
+        If present Then payload = item
+    End Sub
+
+    Public Property Get HasValue() As Boolean
+        Return present
+    End Property
+
+    Public Function TryGet(ByRef dest As T) As Boolean
+        If present Then dest = payload
+        Return present
+    End Function
+
+    Public Property Get Value() As T
+        If Not present Then Err.Raise MissingValue, "Generics.Maybe.Value", "Maybe has no value."
+        Return payload
+    End Property
+End Class
+
+[COMCreatable(False)]
+Public Class Result(Of T, E)
+    Private ok As Boolean
+    Private payload As T
+    Private reason As E
+
+    Public Sub New(ByVal success As Boolean, ByVal item As T, ByVal problem As E)
+        ok = success
+        If ok Then
+            payload = item
+        Else
+            reason = problem
+        End If
+    End Sub
+
+    Public Property Get IsSuccess() As Boolean
+        Return ok
+    End Property
+
+    Public Function TryGetValue(ByRef dest As T) As Boolean
+        If ok Then dest = payload
+        Return ok
+    End Function
+
+    Public Function TryGetError(ByRef dest As E) As Boolean
+        If Not ok Then dest = reason
+        Return Not ok
+    End Function
+
+    Public Property Get Value() As T
+        If Not ok Then Err.Raise FailedResult, "Generics.Result.Value", "Result is a failure."
+        Return payload
+    End Property
+
+    Public Property Get ErrorValue() As E
+        If ok Then Err.Raise SuccessfulResult, "Generics.Result.ErrorValue", "Result is a success."
+        Return reason
+    End Property
+End Class
+
+Public Module Primitives
+    Public Const MissingValue As Long = vbObjectError + 1001
+    Public Const FailedResult As Long = vbObjectError + 1002
+    Public Const SuccessfulResult As Long = vbObjectError + 1003
+
+    Public Function Some(Of T)(ByVal item As T) As Maybe(Of T)
+        Return New Maybe(Of T)(True, item)
+    End Function
+
+    Public Function None(Of T)() As Maybe(Of T)
+        Dim unused As T
+        Return New Maybe(Of T)(False, unused)
+    End Function
+
+    Public Function Success(Of T, E)(ByVal item As T) As Result(Of T, E)
+        Dim unused As E
+        Return New Result(Of T, E)(True, item, unused)
+    End Function
+
+    Public Function Failure(Of T, E)(ByVal problem As E) As Result(Of T, E)
+        Dim unused As T
+        Return New Result(Of T, E)(False, unused, problem)
+    End Function
+End Module

@@ -1,0 +1,76 @@
+Module MainModule
+    Public Type OptionalValue(Of T)
+        Present As Boolean
+        Payload As T
+    End Type
+
+    Public Type Result(Of T, E)
+        Ok As Boolean
+        Payload As T
+        Reason As E
+    End Type
+
+    Public Function TryGet(Of T)(ByRef a As OptionalValue(Of T), ByRef dest As T) As Boolean
+        If a.Present Then dest = a.Payload
+        Return a.Present
+    End Function
+
+    Public Function GetValue(Of T)(ByRef a As OptionalValue(Of T)) As T
+        If Not a.Present Then Err.Raise vbObjectError + 1001
+        Return a.Payload
+    End Function
+
+    Public Function TryGetValue(Of T, E)(ByRef r As Result(Of T, E), ByRef dest As T) As Boolean
+        If r.Ok Then dest = r.Payload
+        Return r.Ok
+    End Function
+
+    Public Function TryGetError(Of T, E)(ByRef r As Result(Of T, E), ByRef dest As E) As Boolean
+        If Not r.Ok Then dest = r.Reason
+        Return Not r.Ok
+    End Function
+
+    Public Function ResultValue(Of T, E)(ByRef r As Result(Of T, E)) As T
+        If Not r.Ok Then Err.Raise vbObjectError + 1002
+        Return r.Payload
+    End Function
+
+    Public Function ResultError(Of T, E)(ByRef r As Result(Of T, E)) As E
+        If r.Ok Then Err.Raise vbObjectError + 1003
+        Return r.Reason
+    End Function
+
+    Public Sub Main()
+        Dim a As OptionalValue(Of Long), b As OptionalValue(Of Long)
+        Dim good As Result(Of Long, String), bad As Result(Of Long, String)
+        a.Present = True
+        good.Ok = True
+        good.Payload = 42
+        bad.Reason = "bad"
+        Dim n As Long, s As String
+        Open "probe.txt" For Output As #1
+        If Not TryGet(Of Long)(a, n) Or n <> 0 Or GetValue(Of Long)(a) <> 0 Then GoTo Failed
+        n = 99
+        If TryGet(Of Long)(b, n) Or n <> 99 Then GoTo Failed
+        If Not TryGetValue(Of Long, String)(good, n) Or n <> 42 Or ResultValue(Of Long, String)(good) <> 42 Then GoTo Failed
+        If TryGetValue(Of Long, String)(bad, n) Or n <> 42 Then GoTo Failed
+        If Not TryGetError(Of Long, String)(bad, s) Or s <> "bad" Or ResultError(Of Long, String)(bad) <> "bad" Then GoTo Failed
+        If TryGetError(Of Long, String)(good, s) Or s <> "bad" Then GoTo Failed
+        On Error Resume Next
+        n = GetValue(Of Long)(b)
+        If Err.Number <> vbObjectError + 1001 Then GoTo Failed
+        Err.Clear
+        n = ResultValue(Of Long, String)(bad)
+        If Err.Number <> vbObjectError + 1002 Then GoTo Failed
+        Err.Clear
+        s = ResultError(Of Long, String)(good)
+        If Err.Number <> vbObjectError + 1003 Then GoTo Failed
+        On Error GoTo 0
+        Print #1, "PASS values"
+        Close #1
+        Exit Sub
+Failed:
+        Print #1, "FAIL", Err.Number
+        Close #1
+    End Sub
+End Module

@@ -1,0 +1,87 @@
+[COMCreatable(False)]
+Public Class OptionalValue(Of T)
+    Private present As Boolean
+    Private payload As T
+
+    Public Sub New(ByVal hasItem As Boolean, ByVal item As T)
+        present = hasItem
+        payload = item
+    End Sub
+
+    Public Function TryGet(ByRef dest As T) As Boolean
+        If present Then dest = payload
+        Return present
+    End Function
+
+    Public Property Get Value() As T
+        If Not present Then Err.Raise vbObjectError + 1001
+        Return payload
+    End Property
+End Class
+
+[COMCreatable(False)]
+Public Class Result(Of T, E)
+    Private ok As Boolean
+    Private payload As T
+    Private reason As E
+
+    Public Sub New(ByVal success As Boolean, ByVal item As T, ByVal problem As E)
+        ok = success
+        payload = item
+        reason = problem
+    End Sub
+
+    Public Function TryGetValue(ByRef dest As T) As Boolean
+        If ok Then dest = payload
+        Return ok
+    End Function
+
+    Public Function TryGetError(ByRef dest As E) As Boolean
+        If Not ok Then dest = reason
+        Return Not ok
+    End Function
+
+    Public Property Get Value() As T
+        If Not ok Then Err.Raise vbObjectError + 1002
+        Return payload
+    End Property
+
+    Public Property Get ErrorValue() As E
+        If ok Then Err.Raise vbObjectError + 1003
+        Return reason
+    End Property
+End Class
+
+Module MainModule
+    Public Sub Main()
+        Dim a As OptionalValue(Of Long) = New OptionalValue(Of Long)(True, 0)
+        Dim b As OptionalValue(Of Long) = New OptionalValue(Of Long)(False, 0)
+        Dim good As Result(Of Long, String) = New Result(Of Long, String)(True, 42, "")
+        Dim bad As Result(Of Long, String) = New Result(Of Long, String)(False, 0, "bad")
+        Dim n As Long, s As String
+        Open "probe.txt" For Output As #1
+        If Not a.TryGet(n) Or n <> 0 Or a.Value <> 0 Then GoTo Failed
+        n = 99
+        If b.TryGet(n) Or n <> 99 Then GoTo Failed
+        If Not good.TryGetValue(n) Or n <> 42 Or good.Value <> 42 Then GoTo Failed
+        If bad.TryGetValue(n) Or n <> 42 Then GoTo Failed
+        If Not bad.TryGetError(s) Or s <> "bad" Or bad.ErrorValue <> "bad" Then GoTo Failed
+        If good.TryGetError(s) Or s <> "bad" Then GoTo Failed
+        On Error Resume Next
+        n = b.Value
+        If Err.Number <> vbObjectError + 1001 Then GoTo Failed
+        Err.Clear
+        n = bad.Value
+        If Err.Number <> vbObjectError + 1002 Then GoTo Failed
+        Err.Clear
+        s = good.ErrorValue
+        If Err.Number <> vbObjectError + 1003 Then GoTo Failed
+        On Error GoTo 0
+        Print #1, "PASS classes"
+        Close #1
+        Exit Sub
+Failed:
+        Print #1, "FAIL", Err.Number
+        Close #1
+    End Sub
+End Module
