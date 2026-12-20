@@ -1,3 +1,7 @@
+# Generics 1.4.0.0
+
+- Add Stack(Of T) and Queue(Of T) with typed storage, Try methods and snapshots in removal order.
+
 # Generics 1.3.0.0
 
 - Add Dictionary(Of K, V), insertion-ordered pair enumeration and typed Keys, Items and Pairs snapshots.

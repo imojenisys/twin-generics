@@ -1,0 +1,134 @@
+Module OrderTests
+    Public Sub TestOrder()
+        TestEmpty
+        TestWrap
+        TestSnapshots
+        TestOwnership
+        If Alive <> 0 Then Err.Raise 800
+    End Sub
+
+    Private Sub TestEmpty()
+        Dim s As New Stack(Of Long), q As New Queue(Of Long)
+        Dim n As Long = 42
+        If s.TryPop(n) Or s.TryPeek(n) Or q.TryDequeue(n) Or q.TryPeek(n) Then Err.Raise 801
+        If n <> 42 Then Err.Raise 802
+        For Each n In s
+            Err.Raise 803
+        Next
+        For Each n In q
+            Err.Raise 804
+        Next
+        On Error Resume Next
+        n = s.Peek()
+        If Err.Number <> 9 Then GoTo Bad
+        Err.Clear
+        n = s.Pop()
+        If Err.Number <> 9 Then GoTo Bad
+        Err.Clear
+        n = q.Peek()
+        If Err.Number <> 9 Then GoTo Bad
+        Err.Clear
+        n = q.Dequeue()
+        If Err.Number <> 9 Then GoTo Bad
+        On Error GoTo 0
+        Exit Sub
+Bad:
+        On Error GoTo 0
+        Err.Raise 805
+    End Sub
+
+    Private Sub TestWrap()
+        Dim q As New Queue(Of Long), s As New Stack(Of Long)
+        Dim i As Long, n As Long, nextOut As Long
+        For i = 0 To 1023
+            q.Enqueue i
+            s.Push i
+            If i Mod 3 <> 0 Then
+                If Not q.TryDequeue(n) Or n <> nextOut Then Err.Raise 810
+                nextOut += 1
+            End If
+        Next
+        If Not q.TryPeek(n) Or n <> nextOut Then Err.Raise 811
+        If q.Peek() <> nextOut Or q.Count <> 1024 - nextOut Then Err.Raise 812
+        If Not s.TryPeek(n) Or n <> 1023 Then Err.Raise 813
+        If s.Peek() <> 1023 Or s.Count <> 1024 Then Err.Raise 814
+        Dim view() As Long
+        view = q.Items()
+        For i = nextOut To 1023
+            If view(i - nextOut) <> i Or q.Dequeue() <> i Then Err.Raise 815
+        Next
+        For i = 1023 To 0 Step -1
+            If s.Pop() <> i Then Err.Raise 816
+        Next
+        If s.Count <> 0 Or q.Count <> 0 Then Err.Raise 817
+        q.Enqueue 0&
+        If Not q.TryDequeue(n) Or n <> 0 Then Err.Raise 818
+    End Sub
+
+    Private Sub TestSnapshots()
+        Dim s As New Stack(Of String), q As New Queue(Of String)
+        Dim word As String, result As String, view() As String
+        s.Push "a"
+        s.Push "a"
+        s.Push "b"
+        view = s.Items()
+        For Each word In s
+            result = result & word
+            s.Clear
+        Next
+        If result <> "baa" Or s.Count <> 0 Then Err.Raise 820
+        If LBound(view) <> 0 Or UBound(view) <> 2 Or view(0) <> "b" Then Err.Raise 821
+        s.Push "again"
+        If Not s.TryPop(word) Or word <> "again" Then Err.Raise 822
+        q.Enqueue "a"
+        q.Enqueue "a"
+        q.Enqueue "b"
+        result = ""
+        For Each word In q
+            result = result & word
+            q.Clear
+        Next
+        If result <> "aab" Or q.Count <> 0 Then Err.Raise 823
+        q.Enqueue "again"
+        If q.Dequeue() <> "again" Then Err.Raise 824
+    End Sub
+
+    Private Sub TestOwnership()
+        Dim s As New Stack(Of Entry), q As New Queue(Of Entry)
+        Dim obj As Entry, missing As Entry, i As Long
+        s.Push missing
+        q.Enqueue missing
+        If Not s.TryPop(obj) Or Not obj Is Nothing Then Err.Raise 830
+        If Not q.TryDequeue(obj) Or Not obj Is Nothing Then Err.Raise 831
+        For i = 1 To 4
+            Set obj = New Entry
+            obj.Id = i
+            q.Enqueue obj
+            s.Push obj
+        Next
+        Set obj = q.Dequeue()
+        Dim stackView() As Entry
+        stackView = s.Items()
+        If Not obj Is stackView(3) Then Err.Raise 832
+        Erase stackView
+        q.Enqueue obj
+        q.Enqueue missing
+        Set obj = Nothing
+        s.Clear
+        If Alive <> 4 Then Err.Raise 833
+        Set obj = q.Peek()
+        If obj.Id <> 2 Then Err.Raise 834
+        Dim view() As Entry
+        view = q.Items()
+        q.Clear
+        If Alive <> 4 Or Not view(0) Is obj Or Not view(4) Is Nothing Then Err.Raise 835
+        Erase view
+        If Alive <> 1 Then Err.Raise 836
+        s.Push obj
+        Set obj = s.Pop()
+        If s.TryPeek(obj) Or q.TryDequeue(obj) Then Err.Raise 837
+        If obj.Id <> 2 Then Err.Raise 838
+        Set obj = Nothing
+        If Alive <> 0 Then Err.Raise 839
+    End Sub
+End Module

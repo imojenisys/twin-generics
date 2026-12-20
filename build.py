@@ -39,7 +39,7 @@ with tempfile.TemporaryDirectory(dir=OUT, ignore_cleanup_errors=True) as tmp:
     run(launcher, 'export', pack, package)
     meta = json.loads((package/'Settings').read_text(encoding='utf-8-sig'))
     assert meta['project.id'] == '{1D8B86A6-14F3-4BC1-A333-511A46219D1F}'
-    assert (meta['project.versionMajor'], meta['project.versionMinor']) == (1, 3)
+    assert (meta['project.versionMajor'], meta['project.versionMinor']) == (1, 4)
     for source in (ROOT/'Generics/Sources').glob('*.twin'):
         exported = (package/'Sources'/source.name).read_text(encoding='utf-8-sig')
         for line in source.read_text(encoding='utf-8-sig').splitlines():
@@ -57,6 +57,7 @@ with tempfile.TemporaryDirectory(dir=OUT, ignore_cleanup_errors=True) as tmp:
     (consumer/'Sources/MainModule.twin').write_bytes((ROOT/'tests/consumer.twin').read_bytes())
     (consumer/'Sources/ListTests.twin').write_bytes((ROOT/'tests/list.twin').read_bytes())
     (consumer/'Sources/DictionaryTests.twin').write_bytes((ROOT/'tests/dictionary.twin').read_bytes())
+    (consumer/'Sources/OrderTests.twin').write_bytes((ROOT/'tests/order.twin').read_bytes())
     test = work/'Consumer.twinproj'
     run(launcher, 'pack', consumer, test)
     run(launcher, 'compile', test, '--arch', 'win32', '--ide', ide/'twinBASIC.exe')
@@ -71,10 +72,12 @@ with tempfile.TemporaryDirectory(dir=OUT, ignore_cleanup_errors=True) as tmp:
     # Each demo compiles alone so unrelated declarations cannot mask inference bugs.
     (consumer/'Sources/ListTests.twin').unlink()
     (consumer/'Sources/DictionaryTests.twin').unlink()
+    (consumer/'Sources/OrderTests.twin').unlink()
     demos = []
     for name, expected in [('ListDemo', 'Ada,Alice,fig,pear,plum'),
                            ('DictionaryDemo', 'Alice=10 Bob=20'),
-                           ('HashDemo', 'PASS padded keys and collisions')]:
+                           ('HashDemo', 'PASS padded keys and collisions'),
+                           ('OrderDemo', 'second first')]:
         (consumer/'Sources/MainModule.twin').write_bytes((ROOT/f'tests/{name}.twin').read_bytes())
         demo = work/f'{name}.twinproj'
         run(launcher, 'pack', consumer, demo)

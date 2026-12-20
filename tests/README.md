@@ -1,8 +1,8 @@
 # Imported package tests
 
 Run python build.py --ide "C:\path\to\twinBASIC" from the repository root.
-The consumer, list and dictionary test modules run together against the exported twinPack.
-ListDemo, DictionaryDemo and HashDemo each check an example in isolation.
+The consumer, list, dictionary and order test modules run together against the exported twinPack.
+ListDemo, DictionaryDemo, HashDemo and OrderDemo each check an example in isolation.
 The identity tests cover two interfaces on the same object and use the Windows Scripting.Dictionary COM component for late-bound keys.
 Use --output to keep builds from different compilers in separate directories.
 

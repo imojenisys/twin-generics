@@ -1,0 +1,107 @@
+[COMCreatable(False)]
+[Description("Typed first in, first out collection. Enumeration follows removal order.")]
+Public Class Queue(Of T)
+    Private slots() As T
+    Private used As Long, capacity As Long
+    Private head As Long
+
+    [Description("Number of entries, including duplicates and Nothing.")]
+    Public Property Get Count() As Long
+        Return used
+    End Property
+
+    [CompileIf(IsObject(Of T))]
+    Private Sub Store(ByRef dest As T, ByRef src As T)
+        Set dest = src
+    End Sub
+
+    [CompileIf(Not IsObject(Of T))]
+    Private Sub Store(ByRef dest As T, ByRef src As T)
+        dest = src
+    End Sub
+
+    Private Function Offset(ByVal distance As Long) As Long
+        Dim index As Long = head + distance
+        If index >= capacity Then index -= capacity
+        Return index
+    End Function
+
+    [Description("Add one entry. Duplicates are retained.")]
+    Public Sub Enqueue(ByVal Item As T)
+        If used = capacity Then
+            Dim size As Long
+            If capacity = 0 Then size = 4 Else size = capacity * 2
+            ' Unwrap only on growth. Ordinary dequeues never shift entries.
+            Dim grown() As T, i As Long
+            ReDim grown(0 To size - 1)
+            For i = 0 To used - 1
+                Store grown(i), slots(Offset(i))
+            Next
+            slots = grown
+            head = 0
+            capacity = size
+        End If
+        Store slots(Offset(used)), Item
+        used += 1
+    End Sub
+
+    [Description("Read the oldest entry without removing it. An empty Queue raises error 9.")]
+    Public Function Peek() As T
+        If used = 0 Then Err.Raise 9, "Generics.Queue.Peek", "Queue is empty."
+        Return slots(head)
+    End Function
+
+    [Description("Read without removal. Return False on empty and leave dest unchanged.")]
+    Public Function TryPeek(ByRef dest As T) As Boolean
+        If used = 0 Then Return False
+        Store dest, slots(head)
+        Return True
+    End Function
+
+    [Description("Remove and return the oldest entry. An empty Queue raises error 9.")]
+    Public Function Dequeue() As T
+        Dim result As T
+        If Not TryDequeue(result) Then Err.Raise 9, "Generics.Queue.Dequeue", "Queue is empty."
+        Return result
+    End Function
+
+    [Description("Remove the oldest entry. Return False on empty and leave dest unchanged.")]
+    Public Function TryDequeue(ByRef dest As T) As Boolean
+        If used = 0 Then Return False
+        Dim index As Long = head
+        Dim vacant As T
+        Store dest, slots(index)
+        Store slots(index), vacant
+        used -= 1
+        head += 1
+        If head = capacity Or used = 0 Then head = 0
+        Return True
+    End Function
+
+    [Description("Release all entries and storage.")]
+    Public Sub Clear()
+        used = 0
+        capacity = 0
+        head = 0
+        Erase slots
+    End Sub
+
+    [Description("Return a zero-based typed snapshot, oldest first.")]
+    Public Function Items() As T()
+        Dim view() As T, i As Long
+        If used > 0 Then ReDim view(0 To used - 1)
+        For i = 0 To used - 1
+            Store view(i), slots(Offset(i))
+        Next
+        Return view
+    End Function
+
+    [Enumerator, Hidden]
+    Public Function _NewEnum() As stdole.IUnknown
+        Dim view As New Collection, i As Long
+        For i = 0 To used - 1
+            view.Add slots(Offset(i))
+        Next
+        Return view.[_NewEnum]
+    End Function
+End Class
