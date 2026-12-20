@@ -16,6 +16,8 @@ Open **out/SetDemo.twinproj** for [Set](Collections/Set.md). Its union example w
 
 Open **out/SortedSetDemo.twinproj** to compare three ways of [ordering employees](Collections/SortedSet.md). The result is `17 63 42 | 17 63 | 17 42 63`.
 
+Open **out/ObjectDemo.twinproj** for [objects in Maybe and Result](Guides/Working-with-Objects.md). The [source](../tests/ObjectDemo.twin) shows how a missing entry keeps an existing reference and a stored Nothing clears it.
+
 In your own project, add the local twinPack as a package reference. Put this inside a procedure and run it.
 
 ~~~vb

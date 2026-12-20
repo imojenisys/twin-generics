@@ -15,6 +15,9 @@ the TWINSERV project identity of mansellan's Generics 1.0.0.0.
 
 Try the standalone demos for [set operations](tests/SetDemo.twin), [ordering employees](tests/SortedSetDemo.twin) and [dictionary key order](tests/SortedDictionaryDemo.twin).
 
+For objects in Maybe and Result, see the [constructor demo](tests/ObjectDemo.twin).
+It distinguishes a missing value from a stored Nothing.
+
 ## Dictionary(Of K, V) and KeyValuePair(Of K, V)
 
 Choose Dictionary when you look up items by a key. For Each yields a

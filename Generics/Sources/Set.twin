@@ -159,6 +159,7 @@ Public Class Set(Of T)
     [Description("Return a stable sorted snapshot. Ties keep insertion order and do not remove members.")]
     Public Function SortedItems(Optional ByVal SortOrder As ICompare(Of T) = Nothing) As T()
         Dim data() As T, scratch() As T
+        If used > 1 And IsObject(Of T) And SortOrder Is Nothing Then Err.Raise 5, "Generics.Set.SortedItems", "An object set needs a sort order."
         data = Items()
         If used > 1 Then
             ReDim scratch(0 To used - 1)

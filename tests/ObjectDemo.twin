@@ -1,0 +1,40 @@
+[COMCreatable(False)]
+Public Class Customer
+    Public Name As String
+    [DefaultMember]
+    Public Property Get Unexpected() As String
+        Err.Raise 598
+    End Property
+End Class
+
+Module MainModule
+    Public Sub Main()
+        Open "demo.txt" For Output As #1
+        On Error GoTo Failed
+        Dim person As Customer, found As Customer
+        Set person = New Customer
+        person.Name = "Ada"
+        Dim saved As Maybe(Of Customer) = New Maybe(Of Customer)(True, person)
+        Dim absent As Maybe(Of Customer) = New Maybe(Of Customer)(False, Nothing)
+        Dim cleared As Maybe(Of Customer) = New Maybe(Of Customer)(True, Nothing)
+        Dim reply As Result(Of Customer, String) = New Result(Of Customer, String)(True, person, "")
+        Set person = Nothing
+        Dim output As String
+        If saved.TryGet(found) Then output = found.Name
+        If Not absent.TryGet(found) Then output = output & " | kept " & found.Name
+        If cleared.TryGet(found) Then
+            If found Is Nothing Then output = output & " | cleared"
+        End If
+        If reply.TryGetValue(found) Then output = output & " | " & found.Name
+        Set reply = New Result(Of Customer, String)(False, Nothing, "offline")
+        Dim reason As String
+        If reply.TryGetError(reason) Then output = output & " | " & reason
+        Debug.Print output
+        Print #1, output
+        Close #1
+        Exit Sub
+Failed:
+        Print #1, "ERROR", Err.Number, Err.Description
+        Close #1
+    End Sub
+End Module

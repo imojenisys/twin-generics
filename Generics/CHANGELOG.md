@@ -1,5 +1,9 @@
 # Generics 1.7.0.0
 
+- Support class and interface references in explicitly constructed Maybe and Result, including present Nothing.
+- Preserve object references in all tuple positions without invoking default members.
+- Keep List and Set usable after sorting objects without a comparer raises error 5.
+
 - Add TypedCollection(Of T) with optional string keys, one-based positions, typed TryGet overloads, Items and snapshot enumeration.
 
 # Generics 1.6.0.0

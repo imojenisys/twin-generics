@@ -19,7 +19,8 @@ Stop adding collections after TypedCollection for this release. Introduce List a
 
 ### Release preparation
 
-- Extend Maybe and Result to objects after testing reference lifetimes, Nothing and failed retrieval. Exercise additional concrete types and upgrades from the original 1.0 package.
+- Hardening covered object constructors for Maybe and Result, tuple references, failure recovery and additional concrete types. See [regression coverage](tests/README.md) and [compiler limitations](docs/Compiler-Limitations.md).
+- Verify upgrades from the original 1.0 package as part of release candidate testing.
 - Measure representative costs. Investigate the current linear default text-mode key lookup. Verify any replacement hash against vbTextCompare equality.
 - Put Big O time costs **in each public member's table row** in the package, repository and twinBASIC documentation. Define input sizes, distinguish average, amortised and worst cases, and include snapshot and callback costs. Check against the implementation and performance guide.
 - Refresh compiler limitations, examples and the docs fork. Keep compiler experiments separate from package tests. Verify imported packages and demos on Win32 and Win64.
