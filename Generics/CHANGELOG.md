@@ -1,6 +1,7 @@
 # Generics 1.3.0.0
 
 - Add Dictionary(Of K, V), insertion-ordered pair enumeration and typed Keys, Items and Pairs snapshots.
+- Hash object keys by COM identity across interface references while retaining Is equality.
 - Add standalone read-only KeyValuePair(Of K, V) and an optional IKeyRule(Of K).
 
 # Generics 1.2.0.0

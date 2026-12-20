@@ -91,9 +91,31 @@ Public Class Dictionary(Of K, V)
     Private Function DefaultHash(ByRef k1 As K) As Long
         Return CLng(k1)
     End Function
-    [CompileIf(VarType(Of K) <> vbString And VarType(Of K) <> vbLong And VarType(Of K) <> vbInteger And VarType(Of K) <> vbByte And VarType(Of K) <> vbBoolean)]
+    [CompileIf(IsObject(Of K))]
     Private Function DefaultHash(ByRef k1 As K) As Long
-        ' Conservative fallback for references and non-integral numbers.
+        If k1 Is Nothing Then Return 0
+        ' Assignment to stdole.IUnknown alone can preserve the incoming interface
+        ' pointer. Query IID_IUnknown explicitly to match the identity used by Is.
+        Dim iid(0 To 15) As Byte
+        iid(8) = &HC0
+        iid(15) = &H46
+        Dim identity As stdole.IUnknown
+        Set identity = vbaCastObj(k1, VarPtr(iid(0)))
+        If identity Is Nothing Then Err.Raise 430, "Generics.Dictionary", "Cannot obtain COM identity."
+        ' Fold high address bits and mix past allocator alignment before masking.
+        Dim bits As LongPtr = ObjPtr(identity)
+#If Win64 Then
+        bits = bits Xor (bits >> 32)
+#End If
+        bits = bits Xor (bits >> 17)
+        bits = bits Xor (bits >> 11)
+        bits = bits Xor (bits >> 5)
+        Return CLng(bits And &H7FFFFFFF)
+    End Function
+
+    [CompileIf(Not IsObject(Of K) And VarType(Of K) <> vbString And VarType(Of K) <> vbLong And VarType(Of K) <> vbInteger And VarType(Of K) <> vbByte And VarType(Of K) <> vbBoolean)]
+    Private Function DefaultHash(ByRef k1 As K) As Long
+        ' Conservative fallback for non-integral numbers and dates.
         Return 0
     End Function
 

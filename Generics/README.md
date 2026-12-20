@@ -79,12 +79,35 @@ ByVal Second As K) As Boolean. Equal keys must have equal hashes. Keep
 both results stable while the key is stored. Modifying the dictionary
 from a key rule raises error 5.
 
-Binary strings and Boolean, Byte, Integer and Long keys use hash buckets.
+Object keys use COM identity. Two interfaces on the same instance find
+the same entry, even after fields change. Separate instances with matching
+fields remain distinct. Nothing is a valid key. For equality by a business
+identifier, use that identifier as the key or supply a custom rule.
+
+Binary strings, object references, Boolean, Byte, Integer and Long keys use hash buckets.
 With well-distributed hashes, lookup takes constant time on average apart
-from processing the key itself. Text comparison, object identity and other
+from processing the key itself. Text comparison and other
 numeric or date keys use a single chain by default, so lookup is linear.
 A custom rule can supply a faster compatible hash. Removal and renaming
 rebuild the index in linear time. Snapshots use linear time and space.
+
+### When to write a key rule
+
+Start with the built-in rules. Write a custom rule when the application
+has its own definition of the same key. For fixed-width part numbers,
+you might want "AB-12   " to match "AB-12" while preserving case.
+
+Hash returns a Long that narrows the search. Equal decides the match.
+If Equal(a, b) is True, both keys must return the same hash. Otherwise
+a lookup can miss an existing entry. Different keys may share a hash.
+For example, the binary string hash gives "Aa" and "BB" the same number,
+2112. The dictionary can store both because Equal distinguishes them.
+
+For padded part numbers, apply RTrim$ before both binary comparison and
+hashing. A shared helper keeps the two operations consistent. Avoid
+changing any field used by a key rule while the key is stored. Remove
+the entry before changing that field and add it again afterwards.
+A constant hash is correct but forces a linear search.
 
 ## List(Of T)
 

@@ -1,3 +1,31 @@
+[InterfaceId("FD19FEB8-9227-4257-8F50-ABBFE456AE24")]
+Public Interface ICustomer Extends stdole.IUnknown
+    Sub ReadCustomer()
+End Interface
+
+[InterfaceId("84F4D7BC-DBA4-4114-B87B-5A8FD3E11964")]
+Public Interface ISupplier Extends stdole.IUnknown
+    Sub ReadSupplier()
+End Interface
+
+[COMCreatable(False)]
+Public Class Account
+    Implements ICustomer
+    Implements ISupplier
+    Public Id As Long
+
+    Private Sub ReadCustomer() Implements ICustomer.ReadCustomer
+    End Sub
+    Private Sub ReadSupplier() Implements ISupplier.ReadSupplier
+    End Sub
+    Private Sub Class_Initialize()
+        Alive += 1
+    End Sub
+    Private Sub Class_Terminate()
+        Alive -= 1
+    End Sub
+End Class
+
 [COMCreatable(False)]
 Public Class CollisionRule
     Implements IKeyRule(Of Long)
@@ -19,6 +47,8 @@ Module DictionaryTests
         TestGrowth
         TestCollisions
         TestReferences
+        TestIdentity
+        TestAutomation
         If Alive <> 0 Then Err.Raise 630
     End Sub
 
@@ -133,6 +163,65 @@ Bad:
         If failure <> 614 Or d.Exists(66&) Then Err.Raise 615
         d.Add 66&, "ok"
         If d(66&) <> "ok" Then Err.Raise 616
+    End Sub
+
+    Private Sub TestAutomation()
+        Dim d As New Dictionary(Of Object, Long)
+        Dim a As Object, aliasRef As Object, b As Object
+        Set a = CreateObject("Scripting.Dictionary")
+        Set b = CreateObject("Scripting.Dictionary")
+        Set aliasRef = a
+        d.Add a, 9&
+        a.Add "changed", 42&
+        If d(aliasRef) <> 9 Or d.Exists(b) Then Err.Raise 660
+        d.Remove aliasRef
+        If d.Count <> 0 Then Err.Raise 661
+    End Sub
+
+    Private Sub TestIdentity()
+        Dim d As New Dictionary(Of stdole.IUnknown, Long)
+        Dim a As Account, b As Account, customer As ICustomer, supplier As ISupplier
+        Dim leftKey As stdole.IUnknown, rightKey As stdole.IUnknown, vacant As stdole.IUnknown
+        Set a = New Account
+        Set b = New Account
+        Set customer = a
+        Set supplier = a
+        Set leftKey = customer
+        Set rightKey = supplier
+        If Not leftKey Is rightKey Then Err.Raise 650
+        d.Add leftKey, 123&
+        If d(rightKey) <> 123 Or d.Exists(b) Then Err.Raise 651
+        d(rightKey) = 456&
+        If d.Count <> 1 Or d(leftKey) <> 456 Then Err.Raise 652
+        On Error Resume Next
+        d.Add rightKey, 99&
+        Dim duplicate As Long = Err.Number
+        On Error GoTo 0
+        If duplicate <> 457 Then Err.Raise 653
+        d.Add vacant, 7&
+        If d(vacant) <> 7 Then Err.Raise 654
+        Dim refs(1 To 256) As Account, i As Long, n As Long
+        For i = 1 To 256
+            Set refs(i) = New Account
+            Set customer = refs(i)
+            d.Add customer, i
+        Next
+        For i = 1 To 256
+            refs(i).Id = 1000
+            Set supplier = refs(i)
+            If Not d.TryGet(supplier, n) Or n <> i Then Err.Raise 655
+        Next
+        If d(rightKey) <> 456 Or d(vacant) <> 7 Then Err.Raise 656
+        Set d.Key(rightKey) = b
+        If d.Exists(leftKey) Or d(b) <> 456 Then Err.Raise 657
+        d.Remove vacant
+        d.Remove b
+        If d.Count <> 256 Then Err.Raise 658
+        Set customer = Nothing
+        Set supplier = Nothing
+        Erase refs
+        d.RemoveAll
+        If Alive <> 2 Then Err.Raise 659
     End Sub
 
     Private Sub TestReferences()

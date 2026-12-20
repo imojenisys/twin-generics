@@ -68,15 +68,22 @@ before inserting for case-insensitive comparison. Assigning a mode on a
 non-empty dictionary, with non-string keys, with a custom rule or with
 an unsupported mode raises error 5.
 
+See [Writing a dictionary hash function](../Guides/Hashing.md) for a tested key rule that ignores trailing spaces in part numbers.
+
 The optional KeyRule constructor argument accepts IKeyRule(Of K).
 Implement Hash(ByVal Key As K) As Long and Equal(ByVal First As K,
 ByVal Second As K) As Boolean. Equal keys must have equal hashes. Keep
 both results stable while the key is stored. Modifying the dictionary
 from a key rule raises error 5.
 
-Binary strings and Boolean, Byte, Integer and Long keys use hash buckets.
+Object keys use COM identity. Two interfaces on the same instance find
+the same entry, even after fields change. Separate instances with matching
+fields remain distinct. Nothing is a valid key. For equality by a business
+identifier, use that identifier as the key or supply a custom rule.
+
+Binary strings, object references, Boolean, Byte, Integer and Long keys use hash buckets.
 With well-distributed hashes, lookup takes constant time on average apart
-from processing the key itself. Text comparison, object identity and other
+from processing the key itself. Text comparison and other
 numeric or date keys use a single chain by default, so lookup is linear.
 A custom rule can supply a faster compatible hash. Removal and renaming
 rebuild the index in linear time. Snapshots use linear time and space.

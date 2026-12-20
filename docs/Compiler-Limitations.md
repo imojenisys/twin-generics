@@ -4,7 +4,7 @@ The 1.3 preview targets Betas 1046 and 1063 on Win32 and Win64.
 
 * Declare the receiving variable for an imported generic factory, for example `Dim count As Maybe(Of Long) = Some(Of Long)(42&)`. An inferred local can silently receive zero and HasValue False. Explicit factory arguments alone may still fail. A separate declaration of the same concrete type can mask the problem.
 * Use a named object array for [typed iteration](Guides/Enumeration.md). In the probes, objects in a temporary array returned directly to For Each survived beyond the procedure, including on normal completion.
-* Dictionary and KeyValuePair have been tested with String, Long and class references. Text-mode and object keys use linear lookup by default.
+* Dictionary and KeyValuePair have been tested with String, Long, class and interface references. Text-mode string keys use linear lookup by default.
 * List supports Boolean, Byte, Integer, Long, Single, Double, Currency, Date, String and class references. Maybe and Result target those scalars and strings. UDTs and arrays as type arguments are outside the tested contract.
 * Use the typed comparison interfaces for generic lists. The generic delegate syntax tried on these builds failed to compile.
 

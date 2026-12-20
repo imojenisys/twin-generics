@@ -1,5 +1,7 @@
 # Equality and ordering
 
+For dictionary keys, see [Writing a dictionary hash function](Hashing.md).
+
 Find and Contains use IEqual(Of T). Sort uses ICompare(Of T). You can pass either rule to the List constructor, both, or neither. A rule object stays with its list across Clear.
 
 To match names without regard to case, add this class to the project.

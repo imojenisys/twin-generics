@@ -1,0 +1,61 @@
+[COMCreatable(False)]
+Public Class PartNumberRule
+    Implements IKeyRule(Of String)
+
+    Private Function Canonical(ByVal raw As String) As String
+        Return RTrim$(raw)
+    End Function
+
+    Public Function Equal(ByVal a As String, ByVal b As String) As Boolean Implements IKeyRule(Of String).Equal
+        Return StrComp(Canonical(a), Canonical(b), vbBinaryCompare) = 0
+    End Function
+
+    Public Function Hash(ByVal Key As String) As Long Implements IKeyRule(Of String).Hash
+        Dim code As String = Canonical(Key)
+        Dim h As Long, i As Long, unit As Long
+        For i = 1 To Len(code)
+            unit = AscW(Mid$(code, i, 1)) And &HFFFF&
+            h = (31& * h + unit) Mod 67108859&
+        Next
+        Return h
+    End Function
+End Class
+
+Module MainModule
+    Public Sub Main()
+        Open "demo.txt" For Output As #1
+        On Error GoTo Failed
+        Dim rule As New PartNumberRule
+        Dim stock As Dictionary(Of String, Long) = New Dictionary(Of String, Long)(rule)
+        stock.Add "AB-12   ", 7&
+        Debug.Print stock("AB-12")
+        Debug.Print stock.Exists("ab-12")
+
+        If stock("AB-12") <> 7 Or stock.Exists("ab-12") Then Err.Raise 701
+        If Not rule.Equal("AB-12 ", "AB-12") Then Err.Raise 702
+        If rule.Hash("AB-12 ") <> rule.Hash("AB-12") Then Err.Raise 703
+        If rule.Hash("Aa") <> 2112 Or rule.Hash("BB") <> 2112 Then Err.Raise 704
+        If rule.Equal("Aa", "BB") Then Err.Raise 705
+        stock.Add "Aa", 10&
+        stock.Add "BB", 20&
+        stock.Add "", 30&
+        If stock("   ") <> 30 Then Err.Raise 706
+        Dim i As Long, prefix As String
+        prefix = String$(100, "X") & ChrW$(&HFFFF&)
+        For i = 1 To 100
+            stock.Add prefix & CStr(i) & " ", i
+        Next
+        For i = 1 To 100
+            If stock(prefix & CStr(i)) <> i Then Err.Raise 707
+        Next
+        If stock("Aa") <> 10 Or stock("BB") <> 20 Then Err.Raise 708
+        stock.Remove "Aa "
+        If stock.Exists("Aa") Or stock("BB") <> 20 Then Err.Raise 709
+        Print #1, "PASS padded keys and collisions"
+        Close #1
+        Exit Sub
+Failed:
+        Print #1, "FAIL", Err.Number, Err.Description
+        Close #1
+    End Sub
+End Module

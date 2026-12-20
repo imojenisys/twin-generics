@@ -73,7 +73,8 @@ with tempfile.TemporaryDirectory(dir=OUT, ignore_cleanup_errors=True) as tmp:
     (consumer/'Sources/DictionaryTests.twin').unlink()
     demos = []
     for name, expected in [('ListDemo', 'Ada,Alice,fig,pear,plum'),
-                           ('DictionaryDemo', 'Alice=10 Bob=20')]:
+                           ('DictionaryDemo', 'Alice=10 Bob=20'),
+                           ('HashDemo', 'PASS padded keys and collisions')]:
         (consumer/'Sources/MainModule.twin').write_bytes((ROOT/f'tests/{name}.twin').read_bytes())
         demo = work/f'{name}.twinproj'
         run(launcher, 'pack', consumer, demo)

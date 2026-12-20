@@ -9,6 +9,7 @@ the TWINSERV project identity of mansellan's Generics 1.0.0.0.
 * [Getting started](docs/Getting-Started.md) and [generics for VB6 developers](docs/Understanding-Generics.md)
 * [Tuples](docs/Primitives/Tuples.md), [Maybe](docs/Primitives/Maybe.md) and [Result](docs/Primitives/Result.md)
 * [Dictionary](docs/Collections/Dictionary.md) and [KeyValuePair](docs/Primitives/KeyValuePair.md)
+* [Writing a dictionary hash function](docs/Guides/Hashing.md)
 * [List](docs/Collections/List.md), [comparison rules](docs/Guides/Equality-and-Comparison.md) and [working with objects](docs/Guides/Working-with-Objects.md)
 * [Enumeration](docs/Guides/Enumeration.md), [performance](docs/Guides/Performance.md) and [compiler limitations](docs/Compiler-Limitations.md)
 
